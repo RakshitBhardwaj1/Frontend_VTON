@@ -1,0 +1,15 @@
+/* VIRTUAL TRY-ON PAGE STYLES */
+.tryon-page {
+    background: #f8f9fa;
+}
+
+.viton-result {
+    background: white;
+    border-radius: 25px;
+    padding: 2.5rem;
+    box-shadow: 0 15px 50px rgba(0,0,0,0.1);
+    display: none;
+    animation: fadeInUp 0.8s ease-out;
+}
+
+/* ... rest of try-on page styles ... */

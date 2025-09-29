@@ -1,0 +1,18 @@
+/* UPLOAD PAGE STYLES */
+.upload-page {
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+}
+
+.upload-section {
+    padding: 120px 0 80px;
+}
+
+.upload-zone {
+    border: 3px dashed #667eea;
+    border-radius: 20px;
+    padding: 2rem 1rem;
+    text-align: center;
+    /* ... */
+}
+
+/* ... rest of upload page styles ... */
