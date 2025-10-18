@@ -41,30 +41,25 @@ if (!window.__navGuard) {
 }
 
 function showPage(pageId) {
-  console.log('[showPage] requested ->', pageId, 'time:', new Date().toISOString());
+  // sanity
+  if (!pageId) return;
 
-  // If a recent navigation to virtual-tryon happened, block immediate redirect to 'home'
-  const now = Date.now();
-  if (pageId === 'home' && window.__navGuard.lockUntil > now) {
-    console.warn('[showPage] blocked automatic redirect to home (navGuard active). Caller stack:\n', new Error().stack);
-    // keep current active page visible
+  // If page is protected and user not auth -> prompt and block navigation
+  if (PROTECTED_PAGES.includes(pageId) && !isUserAuthenticated()) {
+    showAuthRequiredModal(pageId);
     return;
   }
 
-  // Normal page switching logic
+  // proceed with normal SPA switching
   document.querySelectorAll('.page').forEach(p => { p.classList.remove('active'); p.style.display = 'none'; });
   const target = document.getElementById(pageId);
   if (target) {
     target.style.display = 'block';
     target.classList.add('active');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    window.__navGuard.lastPage = pageId;
 
-    // If navigating to virtual-tryon, enable a short lock to prevent instant fallback redirects
+    // initialize page-specific logic if needed
     if (pageId === 'virtual-tryon') {
-      window.__navGuard.lockUntil = Date.now() + 3000; // block redirects to 'home' for 3s
-      console.log('[showPage] navGuard set until', new Date(window.__navGuard.lockUntil).toISOString());
-      // initialize try-on if available
       if (typeof initializeVirtualTryOnPage === 'function') {
         try { initializeVirtualTryOnPage(); } catch (err) { console.error(err); }
       }
@@ -75,8 +70,9 @@ function showPage(pageId) {
     return;
   }
 
-  console.error('[showPage] target not found:', pageId);
-  if (typeof showNotification === 'function') showNotification('Page not found', 'error');
+  // fallback to home if not found
+  const home = document.getElementById('home');
+  if (home) { home.style.display = 'block'; home.classList.add('active'); }
 }
 
 // expose globally in case inline onclicks call it
@@ -179,8 +175,8 @@ function initializeAuth() {
         if (result && result.token) {
             showNotification('Login successful', 'success');
             updateAuthUI(result.user || JSON.parse(localStorage.getItem('currentUser')));
-            // redirect to upload page (SPA)
-            setTimeout(() => showPage('upload'), 300);
+            // show welcome screen then navigate to upload
+            try { showWelcomeThenUpload(result.user || {}); } catch(e){ console.error(e); showPage('upload'); }
             return;
         }
         // if server returned success:false or missing token
@@ -574,123 +570,202 @@ function showVirtualTryOn(productId, productName) {
 // ===========================
 // SAVE LOOK AND MANAGE LOOKS
 // ===========================
-async function saveLook(event) {
-  const saveBtn = event.target;
-  const originalHTML = saveBtn.innerHTML;
-  saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Saving...';
-  saveBtn.disabled = true;
+async function saveLook(eventOrItem) {
+  // eventOrItem can be a click event or an object { id, name, price, description }
+  let triggerBtn = null;
+  if (eventOrItem && eventOrItem.target) triggerBtn = eventOrItem.target;
+
+  const origHTML = triggerBtn ? triggerBtn.innerHTML : null;
+  if (triggerBtn) { triggerBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Saving...'; triggerBtn.disabled = true; }
 
   try {
     const uploadId = localStorage.getItem('currentUploadId');
+    const photosJson = localStorage.getItem('uploadedPhotos');
+    const photos = photosJson ? JSON.parse(photosJson) : [];
 
-    if (!uploadId) throw new Error('No upload found. Please upload photos first.');
+    // product info may come from selectedProduct or passed item
+    let productId = selectedProduct || null;
+    let productName = '';
+    let productPrice = null;
+    if (eventOrItem && eventOrItem.target && eventOrItem.target.dataset) {
+      productId = productId || eventOrItem.target.dataset.id;
+      productName = eventOrItem.target.dataset.name || productName;
+      productPrice = eventOrItem.target.dataset.price || productPrice;
+    } else if (eventOrItem && eventOrItem.id) {
+      productId = productId || eventOrItem.id;
+      productName = eventOrItem.name || productName;
+      productPrice = eventOrItem.price || productPrice;
+    }
 
-    const lookData = {
-      productId: selectedProduct,
-      uploadId,
-      selectedColor: 'default',
-      selectedSize: 'M',
-      tryOnResult: {
-        beforeImage: photoArray[0] || '',
-        afterImage: photoArray[0] || '',
-        confidence: 0.95
-      },
-      notes: 'Saved from virtual try-on'
+    // build look object
+    const look = {
+      _id: `local_${Date.now()}`,
+      productId: productId || null,
+      productName: productName || '',
+      productPrice: productPrice || '',
+      uploadId: uploadId || null,
+      images: Array.isArray(photos) ? photos.slice(0) : [],
+      selectedSize: localStorage.getItem('recommendedSize') || null,
+      selectedColor: localStorage.getItem('recommendedColor') || null,
+      savedAt: new Date().toISOString()
     };
 
-    await api.saveLook(lookData);
-    showNotification('Look saved successfully!', 'success');
-  } catch (error) {
-    showNotification(error.message || 'Failed to save look', 'error');
+    // save locally (savedLooksLocal)
+    const KEY = 'savedLooksLocal';
+    const current = JSON.parse(localStorage.getItem(KEY) || '[]');
+    // avoid duplicates by productId + uploadId
+    const exists = current.some(i => i.productId === look.productId && i.uploadId === look.uploadId);
+    if (!exists) {
+      current.unshift(look);
+      localStorage.setItem(KEY, JSON.stringify(current));
+    }
+
+    // attempt server save (fire & forget)
+    if (typeof api !== 'undefined' && typeof api.saveLook === 'function') {
+      try {
+        await api.saveLook({
+          productId: look.productId,
+          uploadId: look.uploadId,
+          selectedSize: look.selectedSize,
+          selectedColor: look.selectedColor,
+          images: look.images
+        });
+      } catch (srvErr) {
+        console.warn('Server saveLook failed', srvErr);
+      }
+    }
+
+    showNotification('Saved to your looks', 'success');
+    if (typeof loadSavedLooks === 'function') loadSavedLooks();
+  } catch (err) {
+    console.error('saveLook error', err);
+    showNotification(err.message || 'Failed to save look', 'error');
   } finally {
-    saveBtn.innerHTML = originalHTML;
-    saveBtn.disabled = false;
+    if (triggerBtn) { triggerBtn.innerHTML = origHTML; triggerBtn.disabled = false; }
   }
 }
 
+// helper: add item to cart (local)
+function addToCart(item) {
+  const CART_KEY = 'cartItems';
+  const cart = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
+  // store minimal product info
+  const cartItem = {
+    id: item.productId || item.id || `p_${Date.now()}`,
+    name: item.productName || item.name || 'Product',
+    price: item.productPrice || item.price || '',
+    qty: 1,
+    addedAt: new Date().toISOString()
+  };
+  // if exists increment qty
+  const idx = cart.findIndex(c => c.id === cartItem.id);
+  if (idx >= 0) cart[idx].qty += 1;
+  else cart.push(cartItem);
+  localStorage.setItem(CART_KEY, JSON.stringify(cart));
+  showNotification('Added to cart', 'success');
+}
+
+// helper: buy now (redirect)
+function buyNow(item) {
+  // implement your checkout route. Here we'll redirect with product id param
+  const pid = encodeURIComponent(item.productId || item.id || '');
+  if (!pid) {
+    showNotification('Product not available for purchase', 'warning');
+    return;
+  }
+  // example: /checkout?product=...
+  window.location.href = `/checkout?product=${pid}`;
+}
+
+// Replace loadSavedLooks to render buy/add-to-cart when no images
 async function loadSavedLooks() {
   const container = document.getElementById('savedLooksContainer');
   if (!container) return;
 
+  const saved = JSON.parse(localStorage.getItem('savedLooksLocal') || '[]');
+
   container.innerHTML = `
     <div class="upload-container">
       <h1 class="page-title">Saved Looks</h1>
-      <div class="text-center">
-        <i class="fas fa-spinner fa-spin fa-3x text-primary"></i>
-        <p class="mt-3">Loading your saved looks...</p>
-      </div>
+      <p class="page-subtitle">Your saved virtual try-on collection</p>
+      <div class="product-grid" id="savedGrid"></div>
     </div>
   `;
 
-  try {
-    const result = await api.getSavedLooks();
-    const looks = result.savedLooks || [];
+  const grid = document.getElementById('savedGrid');
+  if (!grid) return;
 
-    if (looks.length === 0) {
-      container.innerHTML = `
-        <div class="upload-container">
-          <h1 class="page-title">Saved Looks</h1>
-          <div class="text-center">
-            <i class="fas fa-heart-broken fa-4x text-muted mb-3"></i>
-            <p class="text-muted">No saved looks yet. Try on some clothes and save your favorites!</p>
-            <button class="btn viton-btn mt-3" onclick="showPage('upload')">
-              <i class="fas fa-camera me-2"></i>Start Virtual Try-On
-            </button>
-          </div>
-        </div>
-      `;
-      return;
-    }
-
-    let looksHTML = `
-      <div class="upload-container">
-        <h1 class="page-title">Saved Looks</h1>
-        <p class="page-subtitle">Your saved virtual try-on collection</p>
-        <div class="product-grid">
-    `;
-
-    looks.forEach(look => {
-      looksHTML += `
-        <div class="product-card">
-          <div class="product-image" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); height: 200px; border-radius: 15px; display: flex; align-items: center; justify-content: center;">
-            <i class="fas fa-heart fa-4x text-white"></i>
-          </div>
-          <div class="product-name">${look.product.name}</div>
-          <div class="product-price">$${look.product.price}</div>
-          <p class="text-muted small">Size: ${look.selectedSize} | Color: ${look.selectedColor}</p>
-          <button class="btn btn-danger w-100" onclick="deleteSavedLook('${look._id}')">
-            <i class="fas fa-trash me-2"></i>Delete
-          </button>
-        </div>
-      `;
-    });
-
-    looksHTML += '</div></div>';
-    container.innerHTML = looksHTML;
-  } catch (error) {
-    container.innerHTML = `
-      <div class="upload-container">
-        <h1 class="page-title">Saved Looks</h1>
-        <div class="text-center">
-          <i class="fas fa-exclamation-circle fa-4x text-danger mb-3"></i>
-          <p class="text-danger">Failed to load saved looks</p>
-          <button class="btn viton-btn" onclick="loadSavedLooks()">Try Again</button>
-        </div>
+  if (saved.length === 0) {
+    grid.innerHTML = `
+      <div class="text-center w-100">
+        <i class="fas fa-heart-broken fa-4x text-muted mb-3"></i>
+        <p class="text-muted">No saved looks yet.</p>
+        <button class="btn viton-btn" onclick="showPage('upload')"><i class="fas fa-camera me-2"></i>Start Virtual Try-On</button>
       </div>
     `;
+    return;
   }
-}
 
-async function deleteSavedLook(lookId) {
-  if (!confirm('Are you sure you want to delete this look?')) return;
+  // render each saved look
+  grid.innerHTML = '';
+  saved.forEach(look => {
+    const hasImages = Array.isArray(look.images) && look.images.length > 0;
+    const card = document.createElement('div');
+    card.className = 'product-card';
+    card.innerHTML = `
+      <div class="product-image" style="${hasImages ? `background-image:url('${look.images[0]}'); background-size:cover; background-position:center; height:200px; border-radius:12px;` : 'background:linear-gradient(135deg,#667eea,#764ba2); height:200px; border-radius:12px; display:flex;align-items:center;justify-content:center;'}">
+        ${!hasImages ? '<i class="fas fa-shopping-bag fa-3x text-white"></i>' : ''}
+      </div>
+      <div class="product-name">${look.productName || 'Saved Look'}</div>
+      <div class="product-price">${look.productPrice || ''}</div>
+      <div class="product-meta small text-muted">Saved: ${new Date(look.savedAt).toLocaleString()}</div>
+      <div class="product-actions mt-2"></div>
+    `;
+    // actions
+    const actions = card.querySelector('.product-actions');
+    // always allow viewing try-on result if images exist
+    if (hasImages) {
+      const tryBtn = document.createElement('button');
+      tryBtn.className = 'btn viton-btn me-2';
+      tryBtn.textContent = 'View Try-On';
+      tryBtn.addEventListener('click', () => {
+        // show try-on using stored images
+        localStorage.setItem('uploadedPhotos', JSON.stringify(look.images));
+        if (typeof showPage === 'function') showPage('virtual-tryon');
+      });
+      actions.appendChild(tryBtn);
+    }
 
-  try {
-    await api.deleteLook(lookId);
-    showNotification('Look deleted successfully', 'success');
-    loadSavedLooks();
-  } catch (error) {
-    showNotification('Failed to delete look', 'error');
-  }
+    // buy / add-to-cart for product-only or always show
+    const cartBtn = document.createElement('button');
+    cartBtn.className = 'btn btn-outline-primary me-2';
+    cartBtn.textContent = 'Add to Cart';
+    cartBtn.addEventListener('click', () => addToCart(look));
+    actions.appendChild(cartBtn);
+
+    const buyBtn = document.createElement('button');
+    buyBtn.className = 'btn btn-primary';
+    buyBtn.textContent = 'Buy Now';
+    buyBtn.addEventListener('click', () => buyNow(look));
+    actions.appendChild(buyBtn);
+
+    // delete button
+    const del = document.createElement('button');
+    del.className = 'btn btn-danger ms-2';
+    del.innerHTML = '<i class="fas fa-trash"></i>';
+    del.addEventListener('click', async () => {
+      if (!confirm('Delete this saved look?')) return;
+      const arr = JSON.parse(localStorage.getItem('savedLooksLocal') || '[]');
+      const remaining = arr.filter(i => i._id !== look._id);
+      localStorage.setItem('savedLooksLocal', JSON.stringify(remaining));
+      showNotification('Saved look deleted', 'success');
+      loadSavedLooks();
+      try { if (typeof api !== 'undefined' && typeof api.deleteLook === 'function') await api.deleteLook(look._id); } catch(e){/* ignore */ }
+    });
+    actions.appendChild(del);
+
+    grid.appendChild(card);
+  });
 }
 
 // ===========================
@@ -895,6 +970,26 @@ function attachRecommendationHandlers() {
   });
 }
 
+// Delegated handler for category cards (works even if cards are added later)
+document.addEventListener('click', function (e) {
+  const card = e.target.closest && e.target.closest('.category-card, .style-category-card');
+  if (!card) return;
+
+  e.preventDefault();
+  // ensure card is interactable
+  if (card.hasAttribute('disabled') || card.classList.contains('disabled')) return;
+
+  // toggle selection
+  document.querySelectorAll('.category-card, .style-category-card').forEach(c => c.classList.remove('selected'));
+  card.classList.add('selected');
+
+  // store selected category
+  const cat = card.dataset.category || card.getAttribute('data-category') || null;
+  selectedProduct = cat;
+  // persist if needed
+  if (cat) localStorage.setItem('recommendedCategory', cat);
+});
+
 (function attachContinueToTryon() {
   const continueBtn = document.getElementById('continueBtn');
   if (!continueBtn) return;
@@ -968,3 +1063,125 @@ function attachRecommendationHandlers() {
     }
   });
 })();
+
+// AUTH CHECK + PROTECTED NAVIGATION (replace any existing showPage implementation)
+// helper: check authentication (uses api.isAuthenticated if available, fallback to token)
+function isUserAuthenticated() {
+  try {
+    if (typeof api !== 'undefined' && typeof api.isAuthenticated === 'function') {
+      return !!api.isAuthenticated();
+    }
+  } catch (e) { /* ignore */ }
+  return !!(localStorage.getItem('token') || localStorage.getItem('authToken'));
+}
+
+// helper: show auth-required modal (register/login). No "continue as guest".
+function showAuthRequiredModal(requestedPage) {
+  const id = 'authRequiredModal';
+  // avoid duplicate
+  let modalEl = document.getElementById(id);
+  if (modalEl) {
+    const bs = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+    bs.show();
+    return;
+  }
+
+  modalEl = document.createElement('div');
+  modalEl.id = id;
+  modalEl.className = 'modal fade';
+  modalEl.innerHTML = `
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Login / Register Required</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p>To use this feature you must have an account. Please sign up or login to continue.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Stay on Home</button>
+          <button type="button" class="btn btn-outline-primary" id="goRegisterBtn">Register</button>
+          <button type="button" class="btn btn-primary" id="goLoginBtn">Login</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modalEl);
+
+  const bsModal = new bootstrap.Modal(modalEl);
+  bsModal.show();
+
+  document.getElementById('goLoginBtn').addEventListener('click', () => {
+    bsModal.hide();
+    // open login page
+    showPage('login');
+  });
+  document.getElementById('goRegisterBtn').addEventListener('click', () => {
+    bsModal.hide();
+    // open register page
+    showPage('register');
+  });
+
+  modalEl.addEventListener('hidden.bs.modal', () => {
+    setTimeout(() => {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    }, 300);
+  });
+}
+
+// Protected pages list (require auth)
+const PROTECTED_PAGES = ['upload', 'virtual-tryon', 'saved-looks'];
+
+// ===========================
+// WELCOME OVERLAY
+// ===========================
+function showWelcomeThenUpload(user = {}) {
+  // create overlay if missing
+  const id = 'welcomeOverlay';
+  if (document.getElementById(id)) return;
+
+  const name = (user && (user.name || user.username)) || localStorage.getItem('username') || 'User';
+  localStorage.setItem('username', name);
+
+  const overlay = document.createElement('div');
+  overlay.id = id;
+  overlay.style.position = 'fixed';
+  overlay.style.inset = '0';
+  overlay.style.zIndex = '9999';
+  overlay.style.display = 'flex';
+  overlay.style.alignItems = 'center';
+  overlay.style.justifyContent = 'center';
+  overlay.style.background = 'linear-gradient(135deg, rgba(56, 13, 209, 0.95), rgba(28, 12, 148, 0.95))';
+  overlay.innerHTML = `
+    <div style="text-align:center;color:#fff;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;">
+      <h1 style="font-size:2.4rem;margin:0 0 8px;">Welcome, ${escapeHtml(name)}!</h1>
+      <p style="margin:0 0 14px;opacity:0.95;">Preparing your Virtual Try-On…</p>
+      <div style="width:100px;height:100px;border-radius:50%;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;margin:12px auto;box-shadow:0 8px 30px rgba(0,0,0,0.12);">
+        <i class="fas fa-smile fa-2x" style="color:#fff;"></i>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  // show for n ms then navigate
+  const showMs = 2600;
+  setTimeout(() => {
+    // fade out
+    overlay.style.transition = 'opacity 300ms ease, transform 300ms ease';
+    overlay.style.opacity = '0';
+    overlay.style.transform = 'scale(0.98)';
+    setTimeout(() => {
+      overlay.remove();
+      // navigate to upload (SPA)
+      if (typeof showPage === 'function') showPage('upload');
+      else window.location.href = '/upload';
+    }, 320);
+  }, showMs);
+}
+
+// small helper to avoid HTML injection into overlay
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"'`=\/]/g, s => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;',"/":'&#x2F;','`':'&#x60;','=':'&#x3D;' }[s]));
+}
