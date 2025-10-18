@@ -32,40 +32,90 @@ document.addEventListener('DOMContentLoaded', () => {
 // ===========================
 // PAGE MANAGEMENT
 // ===========================
-function showPage(pageId) {
-  console.log('Switching to page:', pageId);
-
-  const protectedPages = ['upload', 'virtual-tryon', 'saved-looks'];
-
-  if (protectedPages.includes(pageId) && !api.isAuthenticated()) {
-    showNotification('Please login to access this feature', 'warning');
-    pageId = 'login';
-  }
-
-  const allPages = document.querySelectorAll('.page');
-  allPages.forEach(page => {
-    page.classList.remove('active');
-    page.style.display = 'none';
-  });
-
-  const targetPage = document.getElementById(pageId);
-  if (targetPage) {
-    setTimeout(() => {
-      targetPage.style.display = 'block';
-      targetPage.classList.add('active');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-
-      if (pageId === 'saved-looks') loadSavedLooks();
-      else if (pageId === 'virtual-tryon') loadProducts();
-      else if (pageId === 'home') initializeAnimations();
-
-      console.log('Page activated:', pageId);
-    }, 100);
-  } else {
-    console.error('Page not found:', pageId);
-    showNotification('Page not found', 'error');
-  }
+// SPA page switcher (safe, global)
+if (!window.__navGuard) {
+  window.__navGuard = {
+    lockUntil: 0,
+    lastPage: null
+  };
 }
+
+function showPage(pageId) {
+  console.log('[showPage] requested ->', pageId, 'time:', new Date().toISOString());
+
+  // If a recent navigation to virtual-tryon happened, block immediate redirect to 'home'
+  const now = Date.now();
+  if (pageId === 'home' && window.__navGuard.lockUntil > now) {
+    console.warn('[showPage] blocked automatic redirect to home (navGuard active). Caller stack:\n', new Error().stack);
+    // keep current active page visible
+    return;
+  }
+
+  // Normal page switching logic
+  document.querySelectorAll('.page').forEach(p => { p.classList.remove('active'); p.style.display = 'none'; });
+  const target = document.getElementById(pageId);
+  if (target) {
+    target.style.display = 'block';
+    target.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.__navGuard.lastPage = pageId;
+
+    // If navigating to virtual-tryon, enable a short lock to prevent instant fallback redirects
+    if (pageId === 'virtual-tryon') {
+      window.__navGuard.lockUntil = Date.now() + 3000; // block redirects to 'home' for 3s
+      console.log('[showPage] navGuard set until', new Date(window.__navGuard.lockUntil).toISOString());
+      // initialize try-on if available
+      if (typeof initializeVirtualTryOnPage === 'function') {
+        try { initializeVirtualTryOnPage(); } catch (err) { console.error(err); }
+      }
+      if (typeof loadProducts === 'function') {
+        try { loadProducts(); } catch (err) { console.error(err); }
+      }
+    }
+    return;
+  }
+
+  console.error('[showPage] target not found:', pageId);
+  if (typeof showNotification === 'function') showNotification('Page not found', 'error');
+}
+
+// expose globally in case inline onclicks call it
+window.showPage = showPage;
+
+// ===========================
+// NAV LOCK HELPER (new)
+// ===========================
+function setNavLock(ms = 3000) {
+  if (!window.__navGuard) window.__navGuard = { lockUntil: 0, lastPage: null };
+  window.__navGuard.lockUntil = Date.now() + ms;
+  console.log('[navLock] set until', new Date(window.__navGuard.lockUntil).toISOString());
+}
+
+// Continue button handler (prevents full navigation)
+function continueToTryon(e) {
+  if (e && typeof e.preventDefault === 'function') {
+    e.preventDefault();
+    if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+  }
+
+  // persist selected choices (optional)
+  const selectedSizeEl = document.querySelector('.size-card.selected, .size-option.selected');
+  if (selectedSizeEl && selectedSizeEl.dataset.size) {
+    localStorage.setItem('recommendedSize', selectedSizeEl.dataset.size);
+  }
+  const selectedCatEl = document.querySelector('.category-card.selected, .style-category-card.selected');
+  if (selectedCatEl && selectedCatEl.dataset.category) {
+    localStorage.setItem('recommendedCategory', selectedCatEl.dataset.category);
+  }
+
+  // lock automatic redirects to 'home' for 60s to avoid stray fallback navigation
+  setNavLock(60000);
+
+  // navigate within SPA
+  showPage('virtual-tryon');
+}
+// expose globally (overrides inline)
+window.continueToTryon = continueToTryon;
 
 // ===========================
 // AUTHENTICATION
@@ -287,6 +337,8 @@ function initializeUpload() {
 
         setTimeout(() => {
           progressContainer.style.display = 'none';
+          // prevent any immediate fallback redirect to home after upload
+          setNavLock(60000);
           showPage('virtual-tryon');
         }, 1000);
       } catch (error) {
@@ -343,53 +395,136 @@ function enableContinueButton() {
 // ===========================
 // PRODUCTS & TRY-ON
 // ===========================
+// --- local product data (fallback) ---
+const productData = {
+    tops: [
+        { id: 'casual-tee', name: 'Premium Cotton T-Shirt', price: '$29.99', icon: 'fas fa-tshirt', description: 'Soft, comfortable cotton tee perfect for daily wear' },
+        { id: 'polo-shirt', name: 'Classic Polo Shirt', price: '$39.99', icon: 'fas fa-user-tie', description: 'Elegant polo shirt for smart-casual occasions' },
+        { id: 'hoodie', name: 'Cozy Hoodie', price: '$49.99', icon: 'fas fa-user-ninja', description: 'Warm and stylish hoodie for cooler days' },
+        { id: 'blouse', name: 'Elegant Blouse', price: '$45.99', icon: 'fas fa-female', description: 'Professional blouse perfect for office wear' }
+    ],
+    bottoms: [
+        { id: 'jeans', name: 'Premium Denim Jeans', price: '$69.99', icon: 'fas fa-user-tie', description: 'High-quality denim with perfect fit' },
+        { id: 'chinos', name: 'Classic Chinos', price: '$55.99', icon: 'fas fa-user-tie', description: 'Versatile chinos for any occasion' },
+        { id: 'leggings', name: 'Athletic Leggings', price: '$34.99', icon: 'fas fa-female', description: 'Comfortable leggings for active lifestyle' },
+        { id: 'shorts', name: 'Casual Shorts', price: '$39.99', icon: 'fas fa-user-tie', description: 'Comfortable shorts for casual wear' }
+    ],
+    dresses: [
+        { id: 'summer-dress', name: 'Summer Floral Dress', price: '$59.99', icon: 'fas fa-female', description: 'Light and breezy dress perfect for summer' },
+        { id: 'cocktail-dress', name: 'Cocktail Dress', price: '$89.99', icon: 'fas fa-female', description: 'Elegant dress for special occasions' },
+        { id: 'casual-dress', name: 'Casual Day Dress', price: '$49.99', icon: 'fas fa-female', description: 'Comfortable dress for everyday wear' },
+        { id: 'formal-dress', name: 'Formal Evening Dress', price: '$129.99', icon: 'fas fa-female', description: 'Sophisticated dress for formal events' }
+    ],
+    jackets: [
+        { id: 'leather-jacket', name: 'Genuine Leather Jacket', price: '$199.99', icon: 'fas fa-coat-arms', description: 'Classic leather jacket for edgy style' },
+        { id: 'blazer', name: 'Business Blazer', price: '$89.99', icon: 'fas fa-user-tie', description: 'Professional blazer for business meetings' },
+        { id: 'denim-jacket', name: 'Vintage Denim Jacket', price: '$79.99', icon: 'fas fa-coat-arms', description: 'Timeless denim jacket for casual style' },
+        { id: 'bomber-jacket', name: 'Modern Bomber Jacket', price: '$95.99', icon: 'fas fa-coat-arms', description: 'Trendy bomber jacket for street style' }
+    ]
+};
+
+// --- load products and render into productGrid ---
 async function loadProducts() {
   const productGrid = document.getElementById('productGrid');
+  const productRecommendations = document.getElementById('productRecommendations');
+  const styleOptionsSection = document.getElementById('styleOptionsSection');
+
   if (!productGrid) return;
+
+  // show recommendations container
+  if (productRecommendations) productRecommendations.style.display = 'block';
+  if (styleOptionsSection) styleOptionsSection.style.display = 'none';
+
   productGrid.innerHTML = '<div class="text-center"><i class="fas fa-spinner fa-spin fa-3x text-primary"></i><p class="mt-3">Loading products...</p></div>';
 
   try {
-    const result = await api.getRecommendations();
-    const products = result.products || [];
+    // prefer API if available
+    let products = [];
+    if (typeof api !== 'undefined' && typeof api.getRecommendations === 'function') {
+      const res = await api.getRecommendations();
+      products = (res && (res.products || res.items)) || [];
+    }
 
+    // determine category priority:
+    // - explicit UI selection (.style-category-card.selected or localStorage)
+    // - if side photo uploaded => bottoms
+    // - if back photo uploaded => jackets
+    // - fallback to tops
+    let selectedCategory = null;
+    const sel = document.querySelector('.style-category-card.selected, .category-card.selected');
+    if (sel && sel.dataset && sel.dataset.category) selectedCategory = sel.dataset.category;
+    if (!selectedCategory) selectedCategory = localStorage.getItem('recommendedCategory');
+
+    // uploadedFiles (global) used to influence category
+    if (!selectedCategory) {
+      if (window.uploadedFiles && uploadedFiles.side) selectedCategory = 'bottoms';
+      else if (window.uploadedFiles && uploadedFiles.back) selectedCategory = 'jackets';
+      else selectedCategory = 'tops';
+    }
+
+    // if no API products or empty, use productData mapping
+    if (!products || products.length === 0) {
+      products = productData[selectedCategory] || productData.tops;
+    } else {
+      // if API returned items filter by category key if available
+      products = products.filter(p => {
+        if (!p.category) return true;
+        return p.category === selectedCategory || p.category === selectedCategory.slice(0, -1); // simple match
+      });
+      if (products.length === 0) products = productData[selectedCategory] || productData.tops;
+    }
+
+    // render grid
     productGrid.innerHTML = '';
-    if (products.length === 0) {
+    products.forEach(product => {
+      const card = document.createElement('div');
+      card.className = 'product-card';
+      card.innerHTML = `
+        <div class="product-image">
+          <i class="${product.icon || 'fas fa-tshirt'} fa-3x"></i>
+        </div>
+        <div class="product-name">${product.name}</div>
+        <div class="product-price">${product.price || ''}</div>
+        <div class="product-description">${product.description || ''}</div>
+        <button class="btn viton-btn tryon-btn" data-id="${product.id}" data-name="${product.name}">
+          <i class="fas fa-magic me-2"></i>Try On with VITON
+        </button>
+      `;
+      productGrid.appendChild(card);
+    });
+
+    // attach try-on handlers
+    document.querySelectorAll('.tryon-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const id = btn.dataset.id;
+        const name = btn.dataset.name;
+        if (typeof tryOnProduct === 'function') tryOnProduct(id, name);
+        else {
+          // fallback: show vitonResult
+          document.getElementById('productRecommendations').style.display = 'none';
+          document.getElementById('vitonResult').style.display = 'block';
+          if (document.getElementById('selectedItemName')) document.getElementById('selectedItemName').textContent = name || '';
+        }
+      });
+    });
+
+    // if none rendered
+    if (productGrid.children.length === 0) {
       productGrid.innerHTML = `
         <div class="col-12 text-center">
           <i class="fas fa-box-open fa-4x text-muted mb-3"></i>
           <p class="text-muted">No products available. Please check back later.</p>
-        </div>`;
-      return;
-    }
-
-    products.forEach(product => {
-      const productCard = document.createElement('div');
-      productCard.className = 'product-card';
-      productCard.innerHTML = `
-        <div class="product-image" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); height: 200px; border-radius: 15px; display: flex; align-items: center; justify-content: center;">
-          <i class="fas fa-tshirt fa-4x text-white"></i>
         </div>
-        <div class="product-name">${product.name}</div>
-        <div class="product-price">$${product.price}</div>
-        <p class="text-muted small">${product.description}</p>
-        <button class="btn viton-btn w-100" onclick="showVirtualTryOn('${product._id}', '${product.name}')">
-          <i class="fas fa-magic me-2"></i>Try On with VITON
-        </button>
       `;
-      productGrid.appendChild(productCard);
-    });
-
-  } catch (error) {
-    console.error('Error loading products:', error);
-    productGrid.innerHTML = `
-      <div class="col-12 text-center">
-        <i class="fas fa-exclamation-circle fa-4x text-danger mb-3"></i>
-        <p class="text-danger">Failed to load products. Please try again.</p>
-        <button class="btn viton-btn" onclick="loadProducts()">Retry</button>
-      </div>
-    `;
+    }
+  } catch (err) {
+    console.error('loadProducts error', err);
+    productGrid.innerHTML = `<div class="col-12 text-center text-danger">Failed to load products.</div>`;
   }
 }
+
+// expose globally
+window.loadProducts = loadProducts;
 
 function setup3DViewer(imageUrls) {
   const container = document.getElementById('vitonResult');
@@ -727,7 +862,7 @@ function showRecommendations() {
   if (sel) {
     sel.classList.add('selected');
     const recommended = document.getElementById('recommendedSize');
-    if (recommended) recommended.textContent = sel.dataset.size || '';
+    if (recommended) recommended.textContent = sel.dataset.size || sel.textContent || '';
   }
 
   // ensure click handlers are attached (works if elements are inserted/visible dynamically)
@@ -766,6 +901,7 @@ function attachRecommendationHandlers() {
   continueBtn.type = 'button';
   continueBtn.addEventListener('click', (e) => {
     e.preventDefault();
+    setNavLock(60000);
     // persist selected size/category for try-on page (if any)
     const selectedSize = document.querySelector('.size-card.selected, .size-option.selected');
     if (selectedSize && selectedSize.dataset.size) localStorage.setItem('recommendedSize', selectedSize.dataset.size);
