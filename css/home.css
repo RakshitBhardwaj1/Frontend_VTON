@@ -1,34 +1,33 @@
-/* HOME PAGE STYLES */
+/* home.css: Home, hero, team, project, footer styles */
+
 .home-page {
     background: linear-gradient(135deg, #f093fb 0%, #f5576c 50%, #4facfe 100%);
 }
-
 .hero-section {
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    position: relative;
-    overflow: hidden;
+    min-height: 100vh; display: flex; align-items: center; position: relative; overflow: hidden;
 }
+.hero-content { z-index: 2; position: relative;}
+.hero-title { font-size: 3.5rem; font-weight: 700; color:white; margin-bottom:1.5rem; text-shadow:0 4px 8px rgba(0,0,0,0.3);}
+.hero-subtitle { font-size: 1.3rem; color:rgba(255,255,255,0.9); margin-bottom:2rem;}
+.product-carousel { position:absolute; top:0; left:0; width:100%; height:100%; opacity:0.1; overflow:hidden; }
+.product-row { display:flex; animation:moveRight 30s linear infinite; margin:2rem 0;}
+.product-row:nth-child(even) { animation:moveLeft 35s linear infinite;}
+.product-item { min-width:200px; height:250px; background:white; margin:0 1rem; border-radius:15px; box-shadow:0 8px 25px rgba(0,0,0,0.1); display:flex; align-items:center; justify-content:center; font-size:3rem; color:#667eea;}
 
-.team-section {
-    background: #f8f9fa;
-    padding: 80px 0;
-}
+.team-section { background:#f8f9fa; padding:80px 0;}
+.section-title { font-size:2.5rem; font-weight:700; text-align:center; margin-bottom:3rem; color:#333; position:relative;}
+.section-title::after { content:''; width:80px; height:4px; background:linear-gradient(45deg,#667eea,#764ba2); position:absolute; bottom:-10px; left:50%; transform:translateX(-50%); border-radius:2px;}
+.team-card { background:white; border-radius:20px; padding:2rem; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.1); transition: all 0.3s ease; margin-bottom:2rem;}
+.team-card:hover { transform:translateY(-10px); box-shadow:0 20px 40px rgba(0,0,0,0.15);}
+.team-avatar { width:120px; height:120px; border-radius:50%; overflow:hidden; margin:0 auto 1.5rem; box-shadow:0 8px 25px rgba(102,126,234,0.3);}
+.team-avatar img { width:100%; height:100%; object-fit:cover;}
 
-.team-avatar {
-    width: 120px;
-    height: 120px;
-    border-radius: 50%;
-    overflow: hidden;
-    margin: 0 auto 1.5rem;
-    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
-}
+.project-section { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding:80px 0; }
+.feature-card { background:rgba(255,255,255,0.1); border-radius:15px; padding:2rem; text-align:center; backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,0.2); transition: all 0.3s ease; margin-bottom:2rem;}
+.feature-card:hover { transform:translateY(-5px); background:rgba(255,255,255,0.15);}
+.feature-icon { font-size:3rem; margin-bottom:1rem; color:#ffa500;}
 
-.team-avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-/* ... rest of home page styles ... */
+.footer { background:#1a1a1a; color:white; padding:50px 0 20px;}
+.footer-section h5 { color:#ffa500; margin-bottom:1rem;}
+.social-icons a { color:white; font-size:1.5rem; margin-right:1rem; transition:color 0.3s ease;}
+.social-icons a:hover { color:#ffa500;}

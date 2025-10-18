@@ -1,15 +1,32 @@
-/* VIRTUAL TRY-ON PAGE STYLES */
-.tryon-page {
-    background: #f8f9fa;
+/* tryon.css: Virtual Try-On Studio & result page styles */
+.tryon-page { background: #f8f9fa; }
+.tryon-section { padding:120px 0 50px; }
+.style-options-section { background:white; border-radius:25px; padding:2.5rem; box-shadow:0 15px 50px rgba(0,0,0,0.1); margin-bottom:2rem; animation:fadeInUp 0.8s ease-out 0.2s both;}
+.style-category-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:1.5rem; margin-bottom:2.5rem;}
+.style-category-card { background:linear-gradient(135deg,rgba(102,126,234,0.05) 0%,rgba(118,75,162,0.05) 100%); border:2px solid #e9ecef; border-radius:20px; padding:2rem; text-align:center; cursor:pointer; transition:all 0.3s ease;}
+.style-category-card:hover { border-color:#667eea; background:linear-gradient(135deg,rgba(102,126,234,0.1) 0%,rgba(118,75,162,0.1) 100%); transform:translateY(-5px); box-shadow:0 15px 35px rgba(102,126,234,0.2);}
+.style-category-card.selected { border-color:#667eea; background:linear-gradient(135deg,rgba(102,126,234,0.15) 0%,rgba(118,75,162,0.15) 100%); box-shadow:0 10px 30px rgba(102,126,234,0.3);}
+.category-icon { font-size:3rem; color:#667eea; margin-bottom:1rem;}
+.category-name { font-size:1.2rem; font-weight:600; color:#333;}
+.options-row { display:flex; gap:3rem; flex-wrap:wrap;}
+.option-group { flex:1; min-width:300px;}
+.product-recommendations { background:white; border-radius:25px; padding:2.5rem; box-shadow:0 15px 50px rgba(0,0,0,0.1); margin-bottom:2rem; display:none; animation:fadeInUp 0.8s ease-out;}
+.product-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:2rem; margin-bottom:2rem;}
+.product-card { background:#f8f9fa; border:2px solid transparent; border-radius:20px; padding:2rem; text-align:center; cursor:pointer; transition:all 0.3s ease; position:relative; overflow:hidden;}
+.product-card:hover { transform:translateY(-10px); box-shadow:0 20px 40px rgba(0,0,0,0.15); border-color:#667eea;}
+.viton-result { background:white; border-radius:25px; padding:2.5rem; box-shadow:0 15px 50px rgba(0,0,0,0.1); display:none; animation:fadeInUp 0.8s ease-out;}
+.viton-viewer { display:flex; gap:2rem; align-items:center; justify-content:center; margin-bottom:2rem;}
+.image-container { width:300px; height:400px; background:#f8f9fa; border-radius:20px; display:flex; align-items:center; justify-content:center; border:3px dashed #ddd; position:relative; overflow:hidden;}
+.image-container.after { background:linear-gradient(135deg,rgba(102,126,234,0.05),rgba(118,75,162,0.05)); border-color:#667eea;}
+.processing-overlay { position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(255,255,255,0.95); border-radius:20px; display:none; align-items:center; justify-content:center; flex-direction:column; z-index:10;}
+.processing-spinner { font-size:3rem; color:#667eea; animation:spin 1s linear infinite; margin-bottom:1rem;}
+.fade-in {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: all 0.6s ease;
 }
 
-.viton-result {
-    background: white;
-    border-radius: 25px;
-    padding: 2.5rem;
-    box-shadow: 0 15px 50px rgba(0,0,0,0.1);
-    display: none;
-    animation: fadeInUp 0.8s ease-out;
+.fade-in.visible {
+  opacity: 1;
+  transform: translateY(0);
 }
-
-/* ... rest of try-on page styles ... */
