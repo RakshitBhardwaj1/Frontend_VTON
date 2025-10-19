@@ -15,7 +15,6 @@
     margin-bottom: 2rem;
     animation: fadeInUp 0.8s ease-out 0.2s both;
 }
-
 .style-category-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
