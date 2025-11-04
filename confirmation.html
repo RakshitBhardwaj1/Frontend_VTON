@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="public, max-age=31536000">
+    <title>Upload Confirmation - VITON</title>
+    <style>
+        /* Optimized CSS */
+        :root {
+            --bs-blue: #0d6efd;
+            --bs-indigo: #6610f2;
+            --bs-primary: #0d6efd;
+            --bs-secondary: #6c757d;
+            --bs-success: #198754;
+            --bs-info: #0dcaf0;
+            --bs-warning: #ffc107;
+            --bs-danger: #dc3545;
+            --bg-primary: #121212;
+            --text-primary: #ffffff;
+        }
+        
+        /* Essential Bootstrap classes */
+        .container { width: 100%; padding-right: 1rem; padding-left: 1rem; margin-right: auto; margin-left: auto; max-width: 1200px; }
+        .card { position: relative; background-color: #fff; border-radius: 0.5rem; box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15); }
+        .card-body { padding: 1.5rem; }
+        .btn { display: inline-block; font-weight: 500; text-align: center; text-decoration: none; padding: 0.5rem 1rem; border-radius: 0.25rem; cursor: pointer; border: none; }
+        .alert { position: relative; padding: 1rem; margin-bottom: 1rem; border-radius: 0.25rem; }
+        .alert-info { background-color: #cff4fc; border-color: #b6effb; color: #055160; }
+        
+        /* Custom styles */
+        body { 
+            margin: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-primary);
+            color: #333;
+            line-height: 1.5;
+        }
+        .navbar {
+            background: #1e1e1e;
+            padding: 1rem 0;
+            margin-bottom: 2rem;
+        }
+        .navbar-brand {
+            color: white;
+            text-decoration: none;
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+        .confirm-section {
+            min-height: calc(100vh - 76px);
+            padding: 2rem 0;
+        }
+        .confirm-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+            margin: 0 auto;
+            max-width: 1000px;
+        }
+        .confirm-title {
+            font-size: 2rem;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 1.5rem;
+            color: #1a1a1a;
+        }
+        .guidelines-list {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 2rem 0;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1rem;
+        }
+        .guidelines-list li {
+            padding: 1rem;
+            background: #f8fafc;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .example-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin: 1.5rem 0;
+        }
+        .example-card {
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 1rem;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+        .example-card img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+        }
+        .example-label {
+            font-weight: 500;
+            color: #4b5563;
+        }
+        .confirm-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 2rem;
+        }
+        .confirm-btn {
+            background: #8B5CF6;
+            color: white;
+            padding: 0.75rem 2rem;
+            font-weight: 600;
+            transition: transform 0.2s;
+        }
+        .confirm-btn:hover {
+            transform: translateY(-2px);
+            background: #7c3aed;
+        }
+        .decline-btn {
+            background: #f3f4f6;
+            color: #374151;
+            padding: 0.75rem 2rem;
+            font-weight: 600;
+        }
+        .decline-btn:hover {
+            background: #e5e7eb;
+        }
+        @media (max-width: 768px) {
+            .confirm-actions {
+                flex-direction: column;
+            }
+            .confirm-btn, .decline-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Minimal Navigation -->
+    <nav class="navbar">
+        <div class="container">
+            <a class="navbar-brand" href="index.html">VITON</a>
+        </div>
+    </nav>
+
+    <!-- Confirmation Section -->
+    <div class="container">
+        <div class="confirm-section" id="uploadConfirmSection">
+            <div class="confirm-card">
+                <div class="card-body">
+                    <h2 class="confirm-title text-center mb-4">Photo Upload Guidelines</h2>
+                    <div class="alert alert-info mb-4">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Important:</strong> Images should be clear and face should be clearly visible for the best virtual try-on experience.
+                    </div>
+                    <div class="guidelines mb-4">
+                        <h5 class="text-center mb-3">Please ensure your photos meet these requirements:</h5>
+                        <ul class="guidelines-list">
+                            <li><i class="fas fa-check me-2"></i>Good lighting conditions (avoid dark or blurry photos)</li>
+                            <li><i class="fas fa-check me-2"></i>Face and full body should be clearly visible</li>
+                            <li><i class="fas fa-check me-2"></i>Stand straight with arms slightly away from body</li>
+                            <li><i class="fas fa-check me-2"></i>Wear fitted clothing (avoid loose or flowing garments)</li>
+                            <li><i class="fas fa-check me-2"></i>Plain or uncluttered background</li>
+                            <li><i class="fas fa-check me-2"></i>Remove accessories like hats, sunglasses, or bulky jewelry</li>
+                        </ul>
+                    </div>
+
+                    <div class="example-block">
+                        <h4>Incorrect Examples</h4>
+                        <div class="example-grid incorrect-examples">
+                            <div class="example-card">
+                                <img src="front_false.png" alt="blurry"/>
+                        
+                            </div>
+                            <div class="example-card">
+                                <img src="side_false.png" alt="mask"/>
+                                
+                            </div>
+                            <div class="example-card">
+                                <img src="back_false.png" alt="covered"/>
+                                    
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="example-block">
+                        <h4>Correct Examples</h4>
+                        <div class="example-grid correct-examples">
+                            <div class="example-card">
+                                <img src="front_true.png" alt="clear1"/>
+                                
+                            </div>
+                            <div class="example-card">
+                                <img src="side_true.png" alt="clear2"/>
+                                
+                            </div>
+                            <div class="example-card">
+                                <img src="back_true.png" alt="clear3"/>
+                                
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="confirm-actions">
+                        <button class="btn confirm-btn" onclick="handleConfirm()">I Confirm</button>
+                        <button class="btn decline-btn" onclick="handleDecline()">Decline</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Minimal required script -->
+    <script>
+        function handleConfirm() {
+            localStorage.setItem('uploadConfirmed', 'true');
+            window.location.href = 'index.html?section=photoUploadSection';
+        }
+
+        function handleDecline() {
+            localStorage.removeItem('uploadConfirmed');
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>

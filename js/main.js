@@ -12,6 +12,55 @@ let currentUploadId = null;
 let selectedProduct = null;
 let photoArray = [];
 
+// Function to check if all photos are uploaded
+function areAllPhotosUploaded() {
+  return uploadedFiles.front && uploadedFiles.back && uploadedFiles.side;
+}
+
+// Function to handle photo upload completion
+function handlePhotoUploadComplete() {
+  if (areAllPhotosUploaded()) {
+    // Show the continue button
+    const continueToStyleBtn = document.getElementById('continueToStyle');
+    if (continueToStyleBtn) {
+      continueToStyleBtn.style.display = 'inline-block';
+    }
+  }
+}
+
+// Function to handle continue to style button click
+function handleContinueToStyle() {
+    // Hide current sections
+    const photoUploadSection = document.getElementById('photoUploadSection');
+    const recommendationsSection = document.getElementById('recommendationsSection');
+    const uploadOptions = document.getElementById('uploadOptions');
+    
+    if (photoUploadSection) photoUploadSection.style.display = 'none';
+    if (recommendationsSection) recommendationsSection.style.display = 'none';
+    if (uploadOptions) uploadOptions.style.display = 'none';
+    
+    // Show virtual try-on page
+    showPage('virtual-tryon');
+    
+    // Show style options section
+    const styleOptionsSection = document.getElementById('styleOptionsSection');
+    if (styleOptionsSection) {
+        styleOptionsSection.style.display = 'block';
+        
+        // Hide other virtual try-on sections
+        const productRecommendations = document.getElementById('productRecommendations');
+        const vitonResult = document.getElementById('vitonResult');
+        if (productRecommendations) productRecommendations.style.display = 'none';
+        if (vitonResult) vitonResult.style.display = 'none';
+    }
+    
+    // Scroll to top
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Make the function globally available
+window.handleContinueToStyle = handleContinueToStyle;
+
 // ===========================
 // INITIALIZATION
 // ===========================
@@ -24,9 +73,20 @@ document.addEventListener('DOMContentLoaded', () => {
   initializeAuth();
   initializeUpload();
   initializeAnimations();
+  setupPhotoUploadHandlers();
+  initializeRecommendationsHandlers();
 
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.get('page')) showPage(urlParams.get('page'));
+  
+  // Handle return from confirmation page
+  if (urlParams.get('showPhotoUpload') === 'true' && window.location.hash === '#upload') {
+    const uploadOptions = document.getElementById('uploadOptions');
+    const photoUploadSection = document.getElementById('photoUploadSection');
+    
+    if (uploadOptions) uploadOptions.style.display = 'none';
+    if (photoUploadSection) photoUploadSection.style.display = 'block';
+  }
 });
 
 // ===========================
@@ -175,8 +235,10 @@ function initializeAuth() {
         if (result && result.token) {
             showNotification('Login successful', 'success');
             updateAuthUI(result.user || JSON.parse(localStorage.getItem('currentUser')));
-            // show welcome screen then navigate to upload
-            try { showWelcomeThenUpload(result.user || {}); } catch(e){ console.error(e); showPage('upload'); }
+            // Show the upload options first
+            showPage('upload');
+            // Show only the upload options section initially
+            showUploadOptions();
             return;
         }
         // if server returned success:false or missing token
@@ -231,8 +293,62 @@ function initializeAuth() {
 }
 
 // ===========================
+// RECOMMENDATIONS HANDLERS
+// ===========================
+function initializeRecommendationsHandlers() {
+  // Size selection handlers
+  document.querySelectorAll('.size-card, .size-option').forEach(sizeEl => {
+    sizeEl.addEventListener('click', function() {
+      // Remove selected class from all size elements
+      document.querySelectorAll('.size-card, .size-option').forEach(el => el.classList.remove('selected'));
+      // Add selected class to clicked element
+      this.classList.add('selected');
+      checkRecommendationsComplete();
+    });
+  });
+
+  // Category selection handlers
+  document.querySelectorAll('.category-card, .style-category-card').forEach(catEl => {
+    catEl.addEventListener('click', function() {
+      // Remove selected class from all category elements
+      document.querySelectorAll('.category-card, .style-category-card').forEach(el => el.classList.remove('selected'));
+      // Add selected class to clicked element
+      this.classList.add('selected');
+      checkRecommendationsComplete();
+    });
+  });
+}
+
+function checkRecommendationsComplete() {
+  const hasRecommendedSize = document.querySelector('.size-card.selected, .size-option.selected');
+  const hasRecommendedCategory = document.querySelector('.category-card.selected, .style-category-card.selected');
+  const continueToStyleBtn = document.getElementById('continueToStyle');
+  
+  if (continueToStyleBtn && hasRecommendedSize && hasRecommendedCategory) {
+    continueToStyleBtn.style.display = 'inline-block';
+  }
+}
+
+// ===========================
 // UPLOAD MANAGEMENT
 // ===========================
+// Function to show upload options and hide other sections
+function showUploadOptions() {
+    const uploadOptions = document.getElementById('uploadOptions');
+    const photoUploadSection = document.getElementById('photoUploadSection');
+    const recommendationsSection = document.getElementById('recommendationsSection');
+    
+    if (uploadOptions) uploadOptions.style.display = 'block';
+    if (photoUploadSection) photoUploadSection.style.display = 'none';
+    if (recommendationsSection) recommendationsSection.style.display = 'none';
+}
+
+// Function to handle the photo option selection
+function goToUploadConfirmation(e) {
+    if (e) e.preventDefault();
+    window.location.href = 'confirmation.html';
+}
+
 function initializeUpload() {
   const uploadOptions = document.getElementById('uploadOptions');
   const photoUploadSection = document.getElementById('photoUploadSection');
@@ -254,7 +370,7 @@ function initializeUpload() {
 
   if (videoOption) {
     videoOption.addEventListener('click', () => {
-      showNotification('Video upload coming soon!', 'info');
+      showNotification('Video upload feature is coming soon! Please use photo upload option for now.', 'info');
     });
   }
 
@@ -349,6 +465,17 @@ function initializeUpload() {
 }
 
 function handlePhotoUpload(type, file, zone) {
+  // Allow direct string type for onchange handlers
+  if (typeof type === 'string' && !file && !zone) {
+    const input = document.getElementById(`${type}Input`);
+    if (input && input.files[0]) {
+      file = input.files[0];
+      zone = document.getElementById(`${type}Zone`);
+    }
+  }
+  
+  if (!file || !zone) return;
+
   uploadedFiles[type] = file;
   zone.classList.add('uploaded');
   const icon = zone.querySelector('.upload-icon i');
@@ -368,6 +495,16 @@ function handlePhotoUpload(type, file, zone) {
   };
   reader.readAsDataURL(file);
 
+  // Check for "Continue to Choose Style" button visibility
+  const continueToStyleBtn = document.getElementById('continueToStyle');
+  if (continueToStyleBtn) {
+    if (uploadedFiles.front && uploadedFiles.back && uploadedFiles.side) {
+      continueToStyleBtn.style.display = 'inline-block';
+    } else {
+      continueToStyleBtn.style.display = 'none';
+    }
+  }
+
   checkAllUploads();
 }
 
@@ -377,6 +514,17 @@ function checkAllUploads() {
     const recommendationsSection = document.getElementById('recommendationsSection');
     if (recommendationsSection) recommendationsSection.style.display = 'block';
     enableContinueButton();
+    
+    // Also check if we should show the style continue button
+    const continueToStyleBtn = document.getElementById('continueToStyle');
+    if (continueToStyleBtn) {
+      const hasRecommendedSize = document.querySelector('.size-card.selected, .size-option.selected');
+      const hasRecommendedCategory = document.querySelector('.category-card.selected, .style-category-card.selected');
+      
+      if (hasRecommendedSize && hasRecommendedCategory) {
+        continueToStyleBtn.style.display = 'inline-block';
+      }
+    }
   }
 }
 

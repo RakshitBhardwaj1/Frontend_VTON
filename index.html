@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Viton - Virtual Dressing Room</title>
+    <link href="css/dark-theme.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -179,7 +181,7 @@
                                     <div class="option-icon"><i class="fas fa-camera"></i></div>
                                     <h4>Upload Photos</h4>
                                     <p>Upload front, back & side photos</p>
-                                    <button class="btn upload-btn">Choose Photos</button>
+                                    <button class="btn upload-btn" onclick="goToUploadConfirmation(event)">Choose Photos</button>
                                 </div>
                             </div>
                             <div class="col-md-6">
@@ -231,8 +233,11 @@
                             </div>
                         </div>
                         <div class="text-center mt-3">
-                            <button class="btn btn-outline-secondary" id="backToOptions">
+                            <button class="btn btn-outline-secondary me-2" id="backToOptions">
                                 <i class="fas fa-arrow-left me-2"></i>Back to Options
+                            </button>
+                            <button class="btn btn-primary" id="continueToStyle" style="display: none;" onclick="handleContinueToStyle()">
+                                <i class="fas fa-tshirt me-2"></i>Continue to Choose Style
                             </button>
                         </div>
                     </div>
@@ -305,7 +310,7 @@
 
                     <!-- Continue Button -->
                     <div class="continue-section">
-                        <button type="button" class="btn continue-btn" id="continueBtn" onclick="continueToTryon(event)">
+                        <button type="button" class="btn continue-btn" id="continueBtn" onclick="handlePhotoUploadComplete()" style="display: none;">
                             <i class="fas fa-magic me-2"></i>Continue to Virtual Try-On
                         </button>
                     </div>
@@ -375,11 +380,18 @@
           </div>
         </div>
 
-        <div class="text-center mt-4">
-          <button class="btn viton-btn" id="showRecommendationsBtn" type="button">
-            <i class="fas fa-search me-2"></i>Find Recommendations
-          </button>
-        </div>
+          <div class="text-center mt-4">
+            <button class="btn viton-btn" id="showRecommendationsBtn" type="button" onclick="showRecommendations()">
+              <i class="fas fa-search me-2"></i>Find Recommendations
+            </button>
+          </div>
+          <script>
+            function showRecommendations() {
+              document.getElementById('styleOptionsSection').style.display = 'none';
+              document.getElementById('productRecommendations').style.display = 'block';
+              if (typeof loadProducts === 'function') loadProducts();
+            }
+          </script>
       </div>
 
       <!-- Step 2: Product Recommendations -->
@@ -524,8 +536,8 @@
                                 </button>
                             </form>
                             
-                            <div class="text-center mt-3">
-                                <p>Don't have an account? <a href="#" onclick="showPage('register')">Sign up</a></p>
+                            <div class="text-center mt-3" data-color="#28a745">
+                                <p>Don't have an account?  <a href="#" onclick="showPage('register')">Sign up</a></p>
                             </div>
                         </div>
                     </div>
@@ -626,5 +638,26 @@
     <script src="https://cdn.jsdelivr.net/npm/three@0.141.0/build/three.min.js"></script>
     <script src="js/api.js"></script>
     <script src="js/main.js"></script>
+    <script>
+        // Handle the upload confirmation flow
+        function goToUploadConfirmation(event) {
+            event.preventDefault();
+            window.location.href = 'confirmation.html';
+        }
+
+        // When the page loads, check if we should show the photo upload section
+        document.addEventListener('DOMContentLoaded', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('section') === 'photoUploadSection' && localStorage.getItem('uploadConfirmed') === 'true') {
+                showPage('upload');
+                setTimeout(() => {
+                    const uploadOptions = document.getElementById('uploadOptions');
+                    const photoUploadSection = document.getElementById('photoUploadSection');
+                    if (uploadOptions) uploadOptions.style.display = 'none';
+                    if (photoUploadSection) photoUploadSection.style.display = 'block';
+                }, 100);
+            }
+        });
+    </script>
 </body>
 </html>
