@@ -7,28 +7,28 @@ let selectedProduct = null;
 
 const productData = {
     tops: [
-        { id: 'casual-tee', name: 'Premium Cotton T-Shirt', price: '$29.99', icon: 'fas fa-tshirt', description: 'Soft, comfortable cotton tee perfect for daily wear' },
-        { id: 'polo-shirt', name: 'Classic Polo Shirt', price: '$39.99', icon: 'fas fa-user-tie', description: 'Elegant polo shirt for smart-casual occasions' },
-        { id: 'hoodie', name: 'Cozy Hoodie', price: '$49.99', icon: 'fas fa-user-ninja', description: 'Warm and stylish hoodie for cooler days' },
-        { id: 'blouse', name: 'Elegant Blouse', price: '$45.99', icon: 'fas fa-female', description: 'Professional blouse perfect for office wear' }
+        { id: 'casual-tee', name: 'Premium Cotton T-Shirt', price: '$29.99', description: 'Soft, comfortable cotton tee perfect for daily wear' },
+        { id: 'polo-shirt', name: 'Classic Polo Shirt', price: '$39.99', description: 'Elegant polo shirt for smart-casual occasions' },
+        { id: 'hoodie', name: 'Cozy Hoodie', price: '$49.99', description: 'Warm and stylish hoodie for cooler days' },
+        { id: 'blouse', name: 'Elegant Blouse', price: '$45.99', description: 'Professional blouse perfect for office wear' }
     ],
     bottoms: [
-        { id: 'jeans', name: 'Premium Denim Jeans', price: '$69.99', icon: 'fas fa-user-tie', description: 'High-quality denim with perfect fit' },
-        { id: 'chinos', name: 'Classic Chinos', price: '$55.99', icon: 'fas fa-user-tie', description: 'Versatile chinos for any occasion' },
-        { id: 'leggings', name: 'Athletic Leggings', price: '$34.99', icon: 'fas fa-female', description: 'Comfortable leggings for active lifestyle' },
-        { id: 'skirt', name: 'Pleated Skirt', price: '$42.99', icon: 'fas fa-female', description: 'Stylish pleated skirt for elegant look' }
+        { id: 'jeans', name: 'Premium Denim Jeans', price: '$69.99', description: 'High-quality denim with perfect fit' },
+        { id: 'chinos', name: 'Classic Chinos', price: '$55.99', description: 'Versatile chinos for any occasion' },
+        { id: 'leggings', name: 'Athletic Leggings', price: '$34.99', description: 'Comfortable leggings for active lifestyle' },
+        { id: 'skirt', name: 'Pleated Skirt', price: '$42.99', description: 'Stylish pleated skirt for elegant look' }
     ],
     dresses: [
-        { id: 'summer-dress', name: 'Summer Floral Dress', price: '$59.99', icon: 'fas fa-female', description: 'Light and breezy dress perfect for summer' },
-        { id: 'cocktail-dress', name: 'Cocktail Dress', price: '$89.99', icon: 'fas fa-female', description: 'Elegant dress for special occasions' },
-        { id: 'casual-dress', name: 'Casual Day Dress', price: '$49.99', icon: 'fas fa-female', description: 'Comfortable dress for everyday wear' },
-        { id: 'formal-dress', name: 'Formal Evening Dress', price: '$129.99', icon: 'fas fa-female', description: 'Sophisticated dress for formal events' }
+        { id: 'summer-dress', name: 'Summer Floral Dress', price: '$59.99', description: 'Light and breezy dress perfect for summer' },
+        { id: 'cocktail-dress', name: 'Cocktail Dress', price: '$89.99', description: 'Elegant dress for special occasions' },
+        { id: 'casual-dress', name: 'Casual Day Dress', price: '$49.99', description: 'Comfortable dress for everyday wear' },
+        { id: 'formal-dress', name: 'Formal Evening Dress', price: '$129.99', description: 'Sophisticated dress for formal events' }
     ],
     jackets: [
-        { id: 'leather-jacket', name: 'Genuine Leather Jacket', price: '$199.99', icon: 'fas fa-coat-arms', description: 'Classic leather jacket for edgy style' },
-        { id: 'blazer', name: 'Business Blazer', price: '$89.99', icon: 'fas fa-user-tie', description: 'Professional blazer for business meetings' },
-        { id: 'denim-jacket', name: 'Vintage Denim Jacket', price: '$79.99', icon: 'fas fa-coat-arms', description: 'Timeless denim jacket for casual style' },
-        { id: 'bomber-jacket', name: 'Modern Bomber Jacket', price: '$95.99', icon: 'fas fa-coat-arms', description: 'Trendy bomber jacket for street style' }
+        { id: 'leather-jacket', name: 'Genuine Leather Jacket', price: '$199.99', description: 'Classic leather jacket for edgy style' },
+        { id: 'blazer', name: 'Business Blazer', price: '$89.99', description: 'Professional blazer for business meetings' },
+        { id: 'denim-jacket', name: 'Vintage Denim Jacket', price: '$79.99', description: 'Timeless denim jacket for casual style' },
+        { id: 'bomber-jacket', name: 'Modern Bomber Jacket', price: '$95.99', description: 'Trendy bomber jacket for street style' }
     ]
 };
 
@@ -99,11 +99,11 @@ function initializeVirtualTryOnPage() {
     // Save/share buttons
     if (saveLookBtn) {
         saveLookBtn.addEventListener('click', function() {
-            this.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Saving...';
+            this.innerHTML = 'Saving...';
             setTimeout(() => {
-                this.innerHTML = '<i class="fas fa-check me-2"></i>Saved!';
+                this.innerHTML = 'Saved!';
                 setTimeout(() => {
-                    this.innerHTML = '<i class="fas fa-heart me-2"></i>Save This Look';
+                    this.innerHTML = 'Save This Look';
                 }, 2000);
             }, 1500);
         });
@@ -124,13 +124,13 @@ function initializeVirtualTryOnPage() {
             productCard.dataset.product = product.id;
             productCard.innerHTML = `
                 <div class="product-image">
-                    <i class="${product.icon}"></i>
+                    <!-- Product image placeholder -->
                 </div>
                 <div class="product-name">${product.name}</div>
                 <div class="product-price">${product.price}</div>
                 <div class="product-description">${product.description}</div>
                 <button class="btn viton-btn product-tryon-btn">
-                    <i class="fas fa-magic me-2"></i>Try On with VITON
+                    Try On with VITON
                 </button>
             `;
             productCard.querySelector('.product-tryon-btn').addEventListener('click', function() {
@@ -155,12 +155,10 @@ function tryOnProduct(productId, productName) {
         document.getElementById('processingOverlay2').style.display = 'none';
 
         document.querySelector('.image-container .image-placeholder').innerHTML = `
-            <i class="fas fa-user-check fa-3x mb-2 text-success"></i>
-            <br>Your Photo
+            Your Photo
         `;
         document.querySelector('.image-container.after .image-placeholder').innerHTML = `
-            <i class="fas fa-star fa-3x mb-2 text-warning"></i>
-            <br>Perfect Fit!
+            Perfect Fit!
         `;
     }, 3000);
 }

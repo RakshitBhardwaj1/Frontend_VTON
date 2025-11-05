@@ -20,6 +20,19 @@ body {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
+/* Section Titles and Headings */
+.section-title,
+.page-subtitle,
+h3.section-title {
+  color: var(--text-primary);
+  margin-bottom: 1.5rem;
+}
+
+.section-title i {
+  color: var(--accent-primary);
+  margin-right: 0.5rem;
+}
+
 .navbar {
   background: var(--bg-elevated);
   box-shadow: 0 1px 0 var(--border-color);
@@ -75,13 +88,32 @@ body {
 
 .recommended-text {
   color: var(--text-primary);
-  background-color: #2129c0;
+  background-color: var(--bg-elevated);
   padding: 0.5rem 1rem;
   border-radius: 6px;
   font-size: 1rem;
   font-weight: 500;
   margin: 1rem 0;
   display: inline-block;
+}
+
+/* Recommendations Text */
+.recommended-category,
+.size-recommendations-title,
+.choose-style-title,
+h3:contains("Size Recommendations"),
+h3:contains("Choose Your Style") {
+  background-color: var(--bg-elevated);
+  color: darkslategrey;
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+
+.recommendation-subtitle {
+  color: var(--text-secondary);
+  font-size: 1.1rem;
+  margin-bottom: 1.5rem;
 }
 
 .size-recommendation {
@@ -91,7 +123,7 @@ body {
   padding: 1rem;
   background-color: var(--bg-secondary);
   border-radius: 8px;
-  border-left: 4px solid #10B981;
+  border-left: 4px solid var(--accent-primary);
 }
 
 .category-text {

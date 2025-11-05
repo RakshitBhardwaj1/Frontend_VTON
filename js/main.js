@@ -181,7 +181,8 @@ function updateAuthUI(user) {
   if (!authLink) return;
 
   if (user) {
-    authLink.innerHTML = `<i class="fas fa-user-circle me-2"></i>${user.name}`;
+    // show username without icon
+    authLink.textContent = user.name;
     authLink.onclick = () => {
       if (confirm('Do you want to logout?')) handleLogout();
     };
@@ -225,8 +226,8 @@ function initializeAuth() {
     }
 
     const submitBtn = e.target.querySelector('button[type="submit"]');
-    const originalHtml = submitBtn.innerHTML;
-    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Signing in...';
+  const originalHtml = submitBtn.innerHTML;
+  submitBtn.textContent = 'Signing in...';
     submitBtn.disabled = true;
 
     try {
@@ -272,8 +273,8 @@ function initializeAuth() {
       }
 
       const submitBtn = registerForm.querySelector('button[type="submit"]');
-      const originalText = submitBtn.innerHTML;
-      submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Creating account...';
+  const originalText = submitBtn.innerHTML;
+  submitBtn.textContent = 'Creating account...';
       submitBtn.disabled = true;
 
       try {
@@ -409,7 +410,7 @@ function initializeUpload() {
         showNotification('Please upload at least 2 photos', 'warning');
         return;
       }
-      this.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Processing...';
+  this.textContent = 'Processing...';
       this.disabled = true;
 
       try {
@@ -456,7 +457,7 @@ function initializeUpload() {
       } catch (error) {
         console.error('Upload error:', error);
         showNotification(error.message || 'Upload failed. Please try again.', 'error');
-        this.innerHTML = '<i class="fas fa-magic me-2"></i>Continue to Virtual Try-On';
+        this.textContent = 'Continue to Virtual Try-On';
         this.disabled = false;
         progressContainer.style.display = 'none';
       }
