@@ -1,5 +1,6 @@
 // API Service for StyleVision
-const API_BASE_URL = 'http://localhost:5000/api';
+const API_BASE_URL = 'http://localhost:3000/api';
+const ML_SERVICE_URL = 'http://localhost:5000';
 
 
 
@@ -149,6 +150,36 @@ class APIService {
         });
         
         return await this.handleResponse(response);
+    }
+
+    // ML PERSON VERIFICATION - Direct call to Flask service
+    async verifyPerson(formData) {
+        try {
+            const response = await fetch(`${ML_SERVICE_URL}/verify`, {
+                method: 'POST',
+                body: formData
+                // No Content-Type header - let browser set it with boundary
+            });
+            
+            const data = await response.json();
+            
+            if (!response.ok) {
+                return {
+                    status: 'error',
+                    message: data.error || data.message || 'ML validation failed',
+                    similarity: 0
+                };
+            }
+            
+            return data;
+        } catch (err) {
+            console.error('ML verification error:', err);
+            return {
+                status: 'error',
+                message: 'Unable to connect to ML service. Please check if ML service is running on port 5000.',
+                similarity: 0
+            };
+        }
     }
 
     // SAVED LOOKS ENDPOINTS

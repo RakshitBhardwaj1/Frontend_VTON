@@ -106,12 +106,7 @@
       productGrid.innerHTML = '';
       
       // Show ML badge if using real recommendations
-      if (!usedFallback && products.length > 0) {
-        const mlBadge = document.createElement('div');
-        mlBadge.className = 'alert alert-info mb-3';
-        mlBadge.innerHTML = `<i class="fas fa-robot me-2"></i><strong>ML-Powered Recommendations</strong> - ${products.length} products matched your preferences`;
-        productGrid.appendChild(mlBadge);
-      }
+      
 
       products.forEach(product => {
         const card = document.createElement('div');
