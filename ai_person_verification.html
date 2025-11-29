@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Person Verification - VITON Virtual Dressing Room</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="css/unified-theme.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d1b69 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            padding-top: 10px;
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .verification-container {
+            min-height: calc(100vh - 80px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .verification-card {
+            background: rgba(40, 40, 40, 0.95);
+            border: 2px solid rgba(139, 92, 246, 0.3);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 1000px;
+            width: 100%;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+        }
+        
+        .verification-title {
+            text-align: center;
+            color: #8B5CF6;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            font-weight: 700;
+            text-shadow: 0 4px 8px rgba(139, 92, 246, 0.5);
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #cccccc;
+            margin-bottom: 40px;
+            font-size: 1.1rem;
+        }
+        
+        .upload-section {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+        
+        .upload-box {
+            border: 3px dashed rgba(139, 92, 246, 0.5);
+            border-radius: 15px;
+            padding: 30px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-height: 250px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: rgba(30, 30, 30, 0.8);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .upload-box:hover {
+            border-color: #8B5CF6;
+            background: rgba(139, 92, 246, 0.1);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(139, 92, 246, 0.3);
+        }
+        
+        .upload-box.has-image {
+            border-color: #10B981;
+            background: rgba(16, 185, 129, 0.1);
+        }
+        
+        .upload-icon {
+            font-size: 3.5rem;
+            color: #8B5CF6;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+        }
+        
+        .upload-box:hover .upload-icon {
+            transform: scale(1.1);
+        }
+        
+        .upload-text {
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 1.2rem;
+            margin-bottom: 8px;
+        }
+        
+        .upload-subtext {
+            color: #888888;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .image-preview {
+            width: 100%;
+            max-height: 180px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .remove-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #ff4757;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 35px;
+            height: 35px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: none;
+            box-shadow: 0 4px 8px rgba(255, 71, 87, 0.4);
+        }
+        
+        .upload-box.has-image .remove-btn {
+            display: block;
+        }
+        
+        .verify-button {
+            width: 100%;
+            background: linear-gradient(135deg, #8B5CF6, #EC4899);
+            color: #ffffff;
+            border: none;
+            padding: 18px 30px;
+            border-radius: 50px;
+            font-size: 1.3rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 20px rgba(139, 92, 246, 0.4);
+        }
+        
+        .verify-button:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(139, 92, 246, 0.6);
+        }
+        
+        .verify-button:disabled {
+            background: #444444;
+            color: #888888;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .result {
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 25px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 1.1rem;
+            display: none;
+            backdrop-filter: blur(5px);
+        }
+        
+        .result.success {
+            background: rgba(16, 185, 129, 0.2);
+            color: #10B981;
+            border: 2px solid rgba(16, 185, 129, 0.5);
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3);
+        }
+        
+        .result.error {
+            background: rgba(239, 68, 68, 0.2);
+            color: #EF4444;
+            border: 2px solid rgba(239, 68, 68, 0.5);
+            box-shadow: 0 8px 20px rgba(239, 68, 68, 0.3);
+        }
+        
+        .result.loading {
+            background: rgba(59, 130, 246, 0.2);
+            color: #3B82F6;
+            border: 2px solid rgba(59, 130, 246, 0.5);
+            box-shadow: 0 8px 20px rgba(59, 130, 246, 0.3);
+        }
+        
+        .loading-spinner {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            border: 3px solid rgba(59, 130, 246, 0.3);
+            border-top: 3px solid #3B82F6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 12px;
+            vertical-align: middle;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .continue-section {
+            text-align: center;
+            margin-top: 30px;
+            padding: 25px;
+            display: none;
+            background: rgba(16, 185, 129, 0.15);
+            border-radius: 20px;
+            border: 2px solid rgba(16, 185, 129, 0.4);
+            backdrop-filter: blur(10px);
+        }
+        
+        .continue-btn {
+            background: linear-gradient(135deg, #10B981, #059669);
+            color: #ffffff !important;
+            border: none;
+            padding: 18px 45px;
+            border-radius: 50px;
+            font-size: 1.3rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.3s ease;
+            min-width: 320px;
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.4);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .continue-btn:hover {
+            background: linear-gradient(135deg, #059669, #047857);
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(16, 185, 129, 0.6);
+            text-decoration: none;
+            color: #ffffff !important;
+        }
+        
+        .navbar {
+            background: rgba(30, 30, 30, 0.95) !important;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(139, 92, 246, 0.2);
+        }
+        
+        .navbar-brand {
+            color: #8B5CF6 !important;
+            font-weight: 700;
+            font-size: 1.5rem;
+        }
+        
+        .nav-link {
+            color: #cccccc !important;
+            font-weight: 500;
+        }
+        
+        .nav-link:hover {
+            color: #8B5CF6 !important;
+        }
+        
+        @media (max-width: 768px) {
+            .upload-section {
+                grid-template-columns: 1fr;
+            }
+            
+            .verification-card {
+                padding: 25px;
+                margin: 10px;
+            }
+            
+            .verification-title {
+                font-size: 2rem;
+            }
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-success { background: #10B981; }
+        .status-error { background: #EF4444; }
+        .status-loading { 
+            background: #3B82F6; 
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+        <div class="container">
+            <a class="navbar-brand" href="index.html">
+                <i class="fas fa-tshirt me-2"></i>VITON
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    
+                    <li class="nav-item">
+                        <a class="nav-link" href="index.html">
+                            Virtual Try-On
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="index.html">
+                            Saved Looks
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="index.html">
+                            Login
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="verification-container">
+        <div class="verification-card">
+            <h1 class="verification-title">
+                UPLOAD PHOTO
+            </h1>        
+            <div class="upload-section">
+                <!-- Front Image Upload -->
+                <div class="upload-box" onclick="document.getElementById('frontInput').click()">
+                    <div class="upload-icon">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="upload-text">Front View</div>
+                    <div class="upload-subtext">Face forward to camera</div>
+                    <input type="file" id="frontInput" class="file-input" accept="image/*" onchange="handleImageUpload('front', this)">
+                    <button class="remove-btn" onclick="removeImage(event, 'front')">&times;</button>
+                </div>
+                
+                <!-- Side Image Upload -->
+                <div class="upload-box" onclick="document.getElementById('sideInput').click()">
+                    <div class="upload-icon">
+                        <i class="fas fa-user-alt"></i>
+                    </div>
+                    <div class="upload-text">Side View</div>
+                    <div class="upload-subtext">Profile view (left or right)</div>
+                    <input type="file" id="sideInput" class="file-input" accept="image/*" onchange="handleImageUpload('side', this)">
+                    <button class="remove-btn" onclick="removeImage(event, 'side')">&times;</button>
+                </div>
+                
+                <!-- Back Image Upload -->
+                <div class="upload-box" onclick="document.getElementById('backInput').click()">
+                    <div class="upload-icon">
+                        <i class="fas fa-user-slash"></i>
+                    </div>
+                    <div class="upload-text">Back View</div>
+                    <div class="upload-subtext">Turn around from camera</div>
+                    <input type="file" id="backInput" class="file-input" accept="image/*" onchange="handleImageUpload('back', this)">
+                    <button class="remove-btn" onclick="removeImage(event, 'back')">&times;</button>
+                </div>
+            </div>
+            
+            <button class="verify-button" id="verifyBtn" onclick="verifyPersonWithAI()" disabled>
+                <i class="fas fa-robot me-2"></i>Verify with AI Model
+            </button>
+            
+            <div id="verificationResult" class="result"></div>
+            
+            <div id="continueSection" class="continue-section">
+                <p style="margin-bottom: 20px; font-size: 1.1rem;">
+                    <i class="fas fa-check-circle me-2" style="color: #10B981;"></i>
+                    Person verification successful! Ready to proceed.
+                </p>
+                <button class="continue-btn" onclick="redirectToChooseStyle()">
+                    <i class="fas fa-arrow-right me-2"></i>Continue to Choose Your Style
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        const uploadedImages = {
+            front: null,
+            side: null,
+            back: null
+        };
+
+        function handleImageUpload(type, input) {
+            const file = input.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    uploadedImages[type] = file;
+                    
+                    const uploadBox = input.parentElement;
+                    uploadBox.innerHTML = `
+                        <img src="${e.target.result}" class="image-preview" alt="${type} view">
+                        <div class="upload-text">${type.charAt(0).toUpperCase() + type.slice(1)} View</div>
+                        <div class="upload-subtext">Click to change</div>
+                        <input type="file" id="${type}Input" class="file-input" accept="image/*" onchange="handleImageUpload('${type}', this)">
+                        <button class="remove-btn" onclick="removeImage(event, '${type}')">&times;</button>
+                    `;
+                    uploadBox.classList.add('has-image');
+                    
+                    updateVerifyButton();
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function removeImage(event, type) {
+            event.stopPropagation();
+            uploadedImages[type] = null;
+            
+            const uploadBox = event.target.parentElement;
+            const icons = {
+                front: 'fas fa-user',
+                side: 'fas fa-user-alt',
+                back: 'fas fa-user-slash'
+            };
+            
+            const descriptions = {
+                front: 'Face forward to camera',
+                side: 'Profile view (left or right)',
+                back: 'Turn around from camera'
+            };
+            
+            uploadBox.innerHTML = `
+                <div class="upload-icon">
+                    <i class="${icons[type]}"></i>
+                </div>
+                <div class="upload-text">${type.charAt(0).toUpperCase() + type.slice(1)} View</div>
+                <div class="upload-subtext">${descriptions[type]}</div>
+                <input type="file" id="${type}Input" class="file-input" accept="image/*" onchange="handleImageUpload('${type}', this)">
+                <button class="remove-btn" onclick="removeImage(event, '${type}')">&times;</button>
+            `;
+            uploadBox.classList.remove('has-image');
+            uploadBox.onclick = () => document.getElementById(`${type}Input`).click();
+            
+            updateVerifyButton();
+        }
+        
+        function updateVerifyButton() {
+            const verifyBtn = document.getElementById('verifyBtn');
+            const hasAllImages = uploadedImages.front && uploadedImages.side && uploadedImages.back;
+            verifyBtn.disabled = !hasAllImages;
+            
+            if (hasAllImages) {
+                verifyBtn.innerHTML = '<i class="fas fa-robot me-2"></i>Verify with AI Model';
+            } else {
+                const missing = [];
+                if (!uploadedImages.front) missing.push('front');
+                if (!uploadedImages.side) missing.push('side');
+                if (!uploadedImages.back) missing.push('back');
+                verifyBtn.innerHTML = `<i class="fas fa-exclamation-triangle me-2"></i>Upload ${missing.join(', ')} image${missing.length > 1 ? 's' : ''}`;
+            }
+        }
+        
+        function verifyPersonWithAI() {
+            const verifyBtn = document.getElementById('verifyBtn');
+            const resultDiv = document.getElementById('verificationResult');
+            const continueSection = document.getElementById('continueSection');
+            
+            console.log('Starting AI verification process...');
+            
+            // Show loading state
+            verifyBtn.disabled = true;
+            verifyBtn.innerHTML = '<i class="fas fa-cog fa-spin me-2"></i>AI Processing...';
+            showResult('loading', 'Connecting to AI model and processing images...');
+            continueSection.style.display = 'none';
+            
+            // Create FormData for the API request
+            const formData = new FormData();
+            formData.append('front', uploadedImages.front);
+            formData.append('side', uploadedImages.side);
+            formData.append('back', uploadedImages.back);
+            
+            // Call the actual AI service
+            fetch('http://localhost:5000/verify', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log('AI Response:', data);
+                
+                if (data.status === 'success') {
+                    showResult('success', `🎉 ${data.message}`);
+                    
+                    // Store verification status and photos
+                    localStorage.setItem('personVerified', 'true');
+                    localStorage.setItem('verificationTimestamp', new Date().toISOString());
+                    localStorage.setItem('verifiedPhotos', JSON.stringify({
+                        front: uploadedImages.front ? 'verified' : null,
+                        side: uploadedImages.side ? 'verified' : null,
+                        back: uploadedImages.back ? 'verified' : null
+                    }));
+                    
+                    // Show continue section
+                    setTimeout(() => {
+                        continueSection.style.display = 'block';
+                        continueSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 1000);
+                    
+                } else {
+                    showResult('error', `❌ ${data.message || 'Verification failed - please try again with clearer photos'}`);
+                }
+                
+                // Reset button
+                setTimeout(() => {
+                    verifyBtn.disabled = false;
+                    updateVerifyButton();
+                }, 2000);
+            })
+            .catch(error => {
+                console.error('Verification error:', error);
+                showResult('error', `❌ Connection failed: Please ensure the AI service is running on port 5000`);
+                
+                // Reset button
+                setTimeout(() => {
+                    verifyBtn.disabled = false;
+                    updateVerifyButton();
+                }, 2000);
+            });
+        }
+        
+        function showResult(type, message) {
+            const resultDiv = document.getElementById('verificationResult');
+            resultDiv.className = `result ${type}`;
+            
+            let statusIndicator = '';
+            let icon = '';
+            
+            if (type === 'loading') {
+                statusIndicator = '<span class="status-indicator status-loading"></span>';
+                icon = '<span class="loading-spinner"></span>';
+            } else if (type === 'success') {
+                statusIndicator = '<span class="status-indicator status-success"></span>';
+                icon = '';
+            } else if (type === 'error') {
+                statusIndicator = '<span class="status-indicator status-error"></span>';
+                icon = '';
+            }
+            
+            resultDiv.innerHTML = statusIndicator + icon + message;
+            resultDiv.style.display = 'block';
+        }
+        
+        function redirectToChooseStyle() {
+            // Store verification status
+            localStorage.setItem('personVerified', 'true');
+            localStorage.setItem('verificationTimestamp', new Date().toISOString());
+            
+            // Redirect to choose style section in index.html
+            window.location.href = 'index.html?page=upload&section=styleOptions';
+        }
+        
+        // Check service status on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            fetch('http://localhost:5000/health')
+                .then(response => response.json())
+                .then(data => {
+                    console.log('AI Service Status:', data);
+                    if (data.status === 'ok') {
+                        console.log('✅ AI service is ready:', data.service);
+                    } else {
+                        showResult('error', '⚠️ AI service is not fully ready. Please wait...');
+                    }
+                })
+                .catch(error => {
+                    console.warn('AI Service not reachable:', error);
+                    showResult('error', '⚠️ AI service not running. Please start the ML service on port 5000.');
+                });
+        });
+    </script>
+</body>
+</html>

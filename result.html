@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Virtual Try-On Result - VITON</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --brand-primary: #8B5CF6;
+      --brand-secondary: #EC4899;
+      --brand-gradient: linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%);
+      --bg-primary: #121212;
+      --bg-secondary: #1E1E1E;
+      --bg-elevated: #242424;
+      --text-primary: #FFFFFF;
+      --text-secondary: #E5E5E5;
+      --text-muted: #A0A0A0;
+      --border-color: rgba(255,255,255,0.08);
+      --radius-xl: 16px;
+      --radius-2xl: 20px;
+      --space-xl: 2rem;
+      --space-2xl: 3rem;
+      --space-3xl: 4rem;
+      --transition-base: 0.3s ease;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%;font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--text-primary);background:var(--bg-primary);}
+
+    body{
+      display:flex;
+      flex-direction:column;
+      min-height:100vh;
+    }
+
+    /* Navigation matching index.html */
+    .navbar{
+      background:var(--bg-secondary);
+      padding:1rem 0;
+      border-bottom:1px solid var(--border-color);
+      position:sticky;
+      top:0;
+      z-index:100;
+      backdrop-filter:blur(10px);
+    }
+    .nav-container{
+      max-width:1200px;
+      margin:0 auto;
+      padding:0 1.5rem;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+    }
+    .nav-brand{
+      font-size:1.5rem;
+      font-weight:700;
+      color:var(--text-primary);
+      text-decoration:none;
+      display:flex;
+      align-items:center;
+      gap:0.75rem;
+    }
+    .nav-brand i{
+      color:var(--brand-primary);
+      font-size:1.75rem;
+    }
+    .nav-links{
+      display:flex;
+      gap:2rem;
+      list-style:none;
+      align-items:center;
+    }
+    .nav-links a{
+      color:var(--text-secondary);
+      text-decoration:none;
+      font-weight:500;
+      transition:color var(--transition-base);
+    }
+    .nav-links a:hover{
+      color:var(--brand-primary);
+    }
+
+    /* Main content */
+    .viton-result{
+      flex:1;
+      padding:var(--space-3xl) 1.5rem;
+      max-width:1200px;
+      margin:0 auto;
+      width:100%;
+    }
+
+    .section-title{
+      font-size:2rem;
+      font-weight:700;
+      text-align:center;
+      margin-bottom:var(--space-2xl);
+      background:var(--brand-gradient);
+      -webkit-background-clip:text;
+      background-clip:text;
+      -webkit-text-fill-color:transparent;
+    }
+
+    /* VITON Viewer - single centered container */
+    .viton-viewer{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      margin-bottom:var(--space-2xl);
+    }
+
+    .before-after{
+      text-align:center;
+    }
+
+    /* Image container matching index.html style */
+    .image-container{
+      width:400px;
+      height:500px;
+      background:var(--bg-elevated);
+      border-radius:var(--radius-2xl);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      border:3px dashed var(--border-color);
+      position:relative;
+      overflow:hidden;
+      transition:transform var(--transition-base),box-shadow var(--transition-base);
+      background:linear-gradient(135deg, rgba(139,92,246,0.05), rgba(236,72,153,0.05));
+      border-color:var(--brand-primary);
+    }
+
+    .image-container:hover{
+      transform:translateY(-4px);
+      box-shadow:0 12px 40px rgba(139,92,246,0.2);
+    }
+
+    /* Placeholder styling */
+    .image-placeholder{
+      color:var(--text-muted);
+      text-align:center;
+      font-size:1.1rem;
+      padding:2rem;
+      pointer-events:none;
+      user-select:none;
+    }
+
+    .image-placeholder i{
+      display:block;
+      margin-bottom:1rem;
+      color:var(--brand-primary);
+    }
+
+    /* Actual image when loaded */
+    .image-container img{
+      width:100%;
+      height:100%;
+      object-fit:contain;
+      display:none;
+    }
+
+    .image-container img.loaded{
+      display:block;
+    }
+
+    /* Processing overlay */
+    .processing-overlay{
+      position:absolute;
+      top:0;
+      left:0;
+      width:100%;
+      height:100%;
+      background:rgba(30,30,30,0.95);
+      border-radius:var(--radius-2xl);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      flex-direction:column;
+      z-index:10;
+    }
+
+    .processing-overlay.active{
+      display:flex;
+    }
+
+    .processing-spinner{
+      font-size:3rem;
+      color:var(--brand-primary);
+      animation:spin 1s linear infinite;
+      margin-bottom:1rem;
+    }
+
+    @keyframes spin{
+      from{transform:rotate(0deg)}
+      to{transform:rotate(360deg)}
+    }
+
+    .processing-text{
+      color:var(--text-secondary);
+      font-size:1.1rem;
+      font-weight:500;
+    }
+
+    .image-label{
+      margin-top:1rem;
+      font-weight:600;
+      color:var(--text-primary);
+      font-size:1.125rem;
+    }
+
+    /* Action buttons */
+    .action-section{
+      display:flex;
+      gap:1rem;
+      justify-content:center;
+      flex-wrap:wrap;
+      margin-top:var(--space-xl);
+    }
+
+    .action-btn{
+      padding:0.875rem 2rem;
+      border-radius:12px;
+      border:none;
+      font-size:1rem;
+      font-weight:600;
+      cursor:pointer;
+      transition:all var(--transition-base);
+      display:inline-flex;
+      align-items:center;
+      gap:0.5rem;
+    }
+
+    .btn-save{
+      background:var(--brand-gradient);
+      color:var(--text-primary);
+    }
+
+    .btn-save:hover{
+      transform:translateY(-2px);
+      box-shadow:0 8px 20px rgba(139,92,246,0.3);
+    }
+
+    .btn-share{
+      background:var(--bg-elevated);
+      color:var(--text-primary);
+      border:1px solid var(--border-color);
+    }
+
+    .btn-share:hover{
+      background:var(--bg-secondary);
+      transform:translateY(-2px);
+    }
+
+    .btn-back{
+      background:transparent;
+      color:var(--text-muted);
+      border:1px solid var(--border-color);
+    }
+
+    .btn-back:hover{
+      color:var(--text-primary);
+      border-color:var(--brand-primary);
+    }
+
+    /* Alert */
+    .alert{
+      padding:1rem 1.5rem;
+      border-radius:12px;
+      margin-bottom:var(--space-xl);
+      display:flex;
+      align-items:center;
+      gap:0.75rem;
+      background:rgba(59,130,246,0.1);
+      border:1px solid rgba(59,130,246,0.2);
+      color:var(--text-secondary);
+    }
+
+    .alert i{
+      color:#3B82F6;
+      font-size:1.25rem;
+    }
+
+    /* Rotation hint */
+    .rotation-hint{
+      text-align:center;
+      color:var(--text-muted);
+      font-size:0.875rem;
+      margin-top:0.5rem;
+      animation:fadeIn 0.6s ease-out;
+    }
+
+    @keyframes fadeIn{
+      from{opacity:0;transform:translateY(10px)}
+      to{opacity:1;transform:translateY(0)}
+    }
+
+    /* Responsive */
+    @media (max-width:768px){
+      .nav-links{
+        gap:1rem;
+        font-size:0.9rem;
+      }
+      .image-container{
+        width:320px;
+        height:400px;
+      }
+      .section-title{
+        font-size:1.5rem;
+      }
+      .action-section{
+        flex-direction:column;
+      }
+      .action-btn{
+        width:100%;
+        justify-content:center;
+      }
+    }
+
+    @media (max-width:420px){
+      .image-container{
+        width:280px;
+        height:350px;
+      }
+      .viton-result{
+        padding:var(--space-xl) 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation matching index.html -->
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="index.html" class="nav-brand">
+        <i class="fas fa-tshirt"></i>
+        VITON
+      </a>
+      <ul class="nav-links">
+        <li><a href="index.html#upload">Virtual Try-On</a></li>
+        <li><a href="index.html#saved-looks">Saved Looks</a></li>
+        <li><a href="index.html#login">Login</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- VITON Result Section -->
+  <div class="viton-result" id="vitonResult">
+    <h3 class="section-title"><i class="fas fa-magic"></i> Virtual Try-On Result</h3>
+
+    <div class="viton-viewer">
+      <div class="before-after">
+        <div class="image-container" id="imageContainer">
+          <!-- Placeholder shown initially -->
+          <div class="image-placeholder" id="placeholder">
+            <i class="fas fa-magic fa-3x"></i><br>
+            AI Generated Result
+          </div>
+          
+          <!-- Actual image (hidden until model output is ready) -->
+          <img id="resultImage" src="images/back_true.png" alt="AI Generated Result">
+          
+          <!-- Processing overlay -->
+          <div class="processing-overlay" id="processingOverlay">
+            <div class="processing-spinner">
+              <i class="fas fa-cog"></i>
+            </div>
+            <div class="processing-text">AI Magic in Progress...</div>
+          </div>
+        </div>
+        <div class="image-label">AI Generated</div>
+      </div>
+    </div>
+
+    <div style="text-align:center">
+      <div class="alert">
+        <i class="fas fa-info-circle"></i>
+        <div>
+          <strong>Amazing!</strong> You look great in this <span id="selectedItemName">outfit</span>!
+        </div>
+      </div>
+    </div>
+
+    <div class="action-section">
+      <button class="action-btn" id="retryBtn" type="button" style="background: linear-gradient(135deg, #10B981 0%, #059669 100%);">
+        <i class="fas fa-redo"></i>Retry Generation
+      </button>
+      <button class="action-btn btn-save" id="saveLookBtn" type="button">
+        <i class="fas fa-heart"></i>Save This Look
+      </button>
+      <button class="action-btn btn-share" id="shareLookBtn" type="button">
+        <i class="fas fa-share-alt"></i>Share Result
+      </button>
+      <button class="action-btn btn-back" id="backToRecommendationsBtn" type="button">
+        <i class="fas fa-arrow-left"></i>Try Another Item
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      // VTON API Configuration
+      const VTON_API_URL = 'http://localhost:5001';
+      
+      // Elements
+      const container = document.getElementById('imageContainer');
+      const resultImage = document.getElementById('resultImage');
+      const placeholder = document.getElementById('placeholder');
+      const processingOverlay = document.getElementById('processingOverlay');
+      const saveLookBtn = document.getElementById('saveLookBtn');
+      const shareLookBtn = document.getElementById('shareLookBtn');
+      const backBtn = document.getElementById('backToRecommendationsBtn');
+
+      // Load selected product name
+      const selectedItemName = document.getElementById('selectedItemName');
+      const selectedProduct = JSON.parse(localStorage.getItem('selectedProduct') || '{}');
+      
+      console.log('='.repeat(60));
+      console.log('🔍 RESULT.HTML - LOADING DATA FROM LOCALSTORAGE');
+      console.log('='.repeat(60));
+      console.log('🛍️ Selected Product:', selectedProduct);
+      console.log('   - ID:', selectedProduct.id || 'MISSING');
+      console.log('   - Name:', selectedProduct.name || 'MISSING');
+      console.log('   - Image URL:', selectedProduct.image || 'MISSING ❌');
+      console.log('   - Category:', selectedProduct.category || 'MISSING');
+      console.log('   - Color:', selectedProduct.color || 'MISSING');
+      console.log('   - Size:', selectedProduct.size || 'MISSING');
+      
+      if (selectedProduct.name) {
+        selectedItemName.textContent = selectedProduct.name;
+      } else {
+        console.warn('⚠️ No product name found');
+        selectedItemName.textContent = 'Selected Item';
+      }
+      
+      // Get uploaded person images from localStorage
+      const uploadedPhotos = JSON.parse(localStorage.getItem('uploadedPhotos') || '[]');
+      const frontPhotoData = uploadedPhotos.find(p => p.type === 'front');
+      
+      console.log('📸 Uploaded photos count:', uploadedPhotos.length);
+      console.log('👤 Front photo:', frontPhotoData ? 'Available ✅' : 'Missing ❌');
+      if (frontPhotoData) {
+        console.log('   - Filename:', frontPhotoData.filename);
+        console.log('   - Data length:', frontPhotoData.data ? frontPhotoData.data.length : 0, 'chars');
+      }
+      
+      // Get user preferences from style selection
+      const getSelectedColor = () => {
+        const colorEl = document.querySelector('.color-option.selected');
+        return colorEl ? colorEl.dataset.color : 'black';
+      };
+      
+      const getSelectedSize = () => {
+        const sizeEl = document.querySelector('.size-option.selected');
+        return sizeEl ? sizeEl.dataset.size : localStorage.getItem('recommendedSize') || 'M';
+      };
+      
+      // Get preferences from localStorage (set during style selection)
+      const userPreferences = {
+        color: localStorage.getItem('selectedColor') || 'black',
+        size: localStorage.getItem('selectedSize') || getSelectedSize(),
+        category: localStorage.getItem('recommendedCategory') || 'tops'
+      };
+      
+      console.log('🎨 User Preferences:');
+      console.log('   - Color:', userPreferences.color);
+      console.log('   - Size:', userPreferences.size);
+      console.log('   - Category:', userPreferences.category);
+      console.log('='.repeat(60));
+
+      // Button handlers
+      saveLookBtn.addEventListener('click', async ()=>{
+        try {
+          saveLookBtn.disabled = true;
+          saveLookBtn.textContent = 'Saving...';
+
+          // Get data from localStorage
+          const selectedProduct = JSON.parse(localStorage.getItem('selectedProduct') || '{}');
+          const uploadId = localStorage.getItem('currentUploadId');
+          const photos = JSON.parse(localStorage.getItem('uploadedPhotos') || '[]');
+          const selectedSize = localStorage.getItem('recommendedSize') || 'M';
+          const selectedColor = localStorage.getItem('recommendedColor') || 'Default';
+
+          if (!selectedProduct.id) {
+            alert('❌ No product selected');
+            saveLookBtn.disabled = false;
+            saveLookBtn.innerHTML = '<i class="fas fa-bookmark"></i> Save This Look';
+            return;
+          }
+
+          // Create look object
+          const look = {
+            _id: `local_${Date.now()}`,
+            productId: selectedProduct.id,
+            productName: selectedProduct.name,
+            productPrice: selectedProduct.price || 'N/A',
+            uploadId: uploadId,
+            images: photos,
+            selectedSize: selectedSize,
+            selectedColor: selectedColor,
+            savedAt: new Date().toISOString()
+          };
+
+          // Save to localStorage
+          let savedLooks = JSON.parse(localStorage.getItem('savedLooksLocal') || '[]');
+          
+          // Check for duplicates
+          const isDuplicate = savedLooks.some(l => 
+            l.productId === look.productId && l.uploadId === look.uploadId
+          );
+
+          if (!isDuplicate) {
+            savedLooks.push(look);
+            localStorage.setItem('savedLooksLocal', JSON.stringify(savedLooks));
+          }
+
+          // Try to save to backend (optional)
+          try {
+            const response = await fetch('/api/looks/save', {
+              method: 'POST',
+              headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify(look)
+            });
+            
+            if (response.ok) {
+              const data = await response.json();
+              console.log('✅ Look saved to backend:', data);
+            }
+          } catch (error) {
+            console.log('Backend save skipped (offline mode)');
+          }
+
+          // Show success
+          saveLookBtn.innerHTML = '<i class="fas fa-check"></i> Saved!';
+          setTimeout(() => {
+            saveLookBtn.innerHTML = '<i class="fas fa-bookmark"></i> Save This Look';
+            saveLookBtn.disabled = false;
+          }, 2000);
+
+          console.log('✅ Look saved successfully');
+        } catch (error) {
+          console.error('❌ Error saving look:', error);
+          alert('Failed to save look');
+          saveLookBtn.disabled = false;
+          saveLookBtn.innerHTML = '<i class="fas fa-bookmark"></i> Save This Look';
+        }
+      });
+
+      // Retry button handler
+      const retryBtn = document.getElementById('retryBtn');
+      retryBtn.addEventListener('click', async ()=>{
+        console.log('🔄 Manual retry triggered');
+        retryBtn.disabled = true;
+        retryBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Retrying...';
+        
+        try {
+          await autoStartVTON();
+        } catch (error) {
+          console.error('❌ Retry failed:', error);
+        } finally {
+          retryBtn.disabled = false;
+          retryBtn.innerHTML = '<i class="fas fa-redo"></i>Retry Generation';
+        }
+      });
+
+      shareLookBtn.addEventListener('click', async ()=>{
+        try {
+          const shareData = {
+            title: 'Virtual Try-On Result',
+            text: 'Check out my virtual try-on!',
+            url: window.location.href
+          };
+
+          if (navigator.share) {
+            await navigator.share(shareData);
+            console.log('✅ Shared successfully');
+          } else {
+            // Fallback - copy link to clipboard
+            await navigator.clipboard.writeText(window.location.href);
+            shareLookBtn.innerHTML = '<i class="fas fa-check"></i> Link Copied!';
+            setTimeout(() => {
+              shareLookBtn.innerHTML = '<i class="fas fa-share-alt"></i> Share Result';
+            }, 2000);
+            console.log('✅ Link copied to clipboard');
+          }
+        } catch (error) {
+          console.error('❌ Error sharing:', error);
+          alert('Failed to share');
+        }
+      });
+
+      backBtn.addEventListener('click', ()=>{
+        // Store flag to show products page, then redirect
+        sessionStorage.setItem('showProducts', 'true');
+        window.location.href = 'index.html#virtual-tryon';
+      });
+
+      // Function to convert data URL to File object
+      async function dataURLtoFile(dataurl, filename) {
+        const res = await fetch(dataurl);
+        const blob = await res.blob();
+        return new File([blob], filename, { type: blob.type });
+      }
+      
+      // Function to call VTON API with garment URL
+      async function generateVirtualTryOnWithURL(personImage, garmentUrl) {
+        try {
+          processingOverlay.classList.add('active');
+          placeholder.style.display = 'none';
+          
+          // Validate inputs
+          if (!personImage) {
+            throw new Error('Person image is required');
+          }
+          if (!garmentUrl || garmentUrl === '') {
+            throw new Error('Garment URL is required');
+          }
+          
+          // Prepare form data with user preferences
+          const formData = new FormData();
+          formData.append('person_image', personImage);
+          formData.append('garment_url', garmentUrl);  // Send URL instead of file
+          formData.append('size', userPreferences.size || 'M');
+          formData.append('product', selectedProduct.category || userPreferences.category || 'shirt');
+          formData.append('color', userPreferences.color || 'default');
+          
+          console.log('🚀 Calling VTON API with URL...');
+          console.log('   API URL:', `${VTON_API_URL}/api/vton`);
+          console.log('   Person image:', personImage.name, `(${personImage.size} bytes)`);
+          console.log('   Garment URL:', garmentUrl);
+          console.log('   Size:', userPreferences.size || 'M');
+          console.log('   Product:', selectedProduct.category || userPreferences.category || 'shirt');
+          console.log('   Color:', userPreferences.color || 'default');
+          console.log('📤 Sending request...');
+          
+          let response;
+          try {
+            response = await fetch(`${VTON_API_URL}/api/vton`, {
+              method: 'POST',
+              body: formData,
+              mode: 'cors',
+              credentials: 'omit'
+            });
+          } catch (fetchError) {
+            console.error('❌ Fetch failed:', fetchError);
+            throw new Error(`Failed to connect to VTON server at ${VTON_API_URL}. Make sure:\n1. Server is running on port 5001\n2. No firewall blocking the connection\n3. URL is correct: ${VTON_API_URL}`);
+          }
+          
+          console.log('📥 Response status:', response.status, response.statusText);
+          console.log('📥 Response headers:', Object.fromEntries(response.headers.entries()));
+          
+          if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            console.error('❌ API Error Response:', errorData);
+            throw new Error(errorData.message || `API Error: ${response.statusText}`);
+          }
+          
+          const result = await response.json();
+          console.log('✅ VTON Result:', result);
+          console.log('   Result URL:', result.result_url);
+          console.log('   Result Filename:', result.result_filename);
+          console.log('   Has BASE64:', !!result.result_base64);
+          
+          if (result.success) {
+            // Prefer BASE64 for instant display, fallback to URL
+            let imageSource;
+            if (result.result_base64) {
+              imageSource = result.result_base64;
+              console.log('🎨 Using BASE64 image (instant display)');
+            } else {
+              imageSource = `${VTON_API_URL}${result.result_url}`;
+              console.log('🎨 Using URL:', imageSource);
+            }
+            console.log('🖼️ Displaying result...');
+            window.VITONResult.showResult(imageSource);
+            
+            // Store result for saving
+            localStorage.setItem('vtonResultUrl', resultUrl);
+            localStorage.setItem('vtonResultFilename', result.result_filename);
+            
+            showNotification('✨ Virtual try-on complete!', 'success');
+          } else {
+            throw new Error(result.message || 'VTON processing failed');
+          }
+          
+        } catch (error) {
+          console.error('❌ VTON Error:', error);
+          console.error('Error details:', {
+            message: error.message,
+            stack: error.stack,
+            personImage: personImage ? `${personImage.name} (${personImage.size} bytes)` : 'missing',
+            garmentUrl: garmentUrl || 'missing'
+          });
+          processingOverlay.classList.remove('active');
+          placeholder.style.display = 'flex';
+          alert(`Failed to generate virtual try-on: ${error.message}\n\nPlease make sure:\n1. VTON server is running on port 5001\n2. You have uploaded your photo\n3. The garment image is accessible`);
+        }
+      }
+      
+      // Legacy function for file-based VTON (kept for compatibility)
+      async function generateVirtualTryOn(personImage, garmentImage) {
+        try {
+          processingOverlay.classList.add('active');
+          placeholder.style.display = 'none';
+          
+          // Prepare form data with user preferences
+          const formData = new FormData();
+          formData.append('person_image', personImage);
+          formData.append('garment_image', garmentImage);
+          formData.append('size', userPreferences.size);
+          formData.append('product', selectedProduct.category || userPreferences.category || 'shirt');
+          formData.append('color', userPreferences.color);
+          
+          console.log('🚀 Calling VTON API...');
+          console.log('   Person image:', personImage.name);
+          console.log('   Garment image:', garmentImage.name);
+          
+          const response = await fetch(`${VTON_API_URL}/api/vton`, {
+            method: 'POST',
+            body: formData
+          });
+          
+          if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.message || `API Error: ${response.statusText}`);
+          }
+          
+          const result = await response.json();
+          console.log('✅ VTON Result:', result);
+          
+          if (result.success) {
+            // Load the result image
+            const resultUrl = `${VTON_API_URL}${result.result_url}`;
+            window.VITONResult.showResult(resultUrl);
+            
+            // Store result for saving
+            localStorage.setItem('vtonResultUrl', resultUrl);
+            localStorage.setItem('vtonResultFilename', result.result_filename);
+            
+            showNotification('✨ Virtual try-on complete!', 'success');
+          } else {
+            throw new Error(result.message || 'VTON processing failed');
+          }
+          
+        } catch (error) {
+          console.error('❌ VTON Error:', error);
+          processingOverlay.classList.remove('active');
+          placeholder.style.display = 'flex';
+          alert(`Failed to generate virtual try-on: ${error.message}\n\nPlease make sure:\n1. VTON server is running on port 5001\n2. You have uploaded both person and garment images`);
+        }
+      }
+      
+      // Auto-start VTON if we have person image and product
+      async function autoStartVTON() {
+        console.log('🔄 Starting VTON auto-start...');
+        console.log('📦 Selected Product:', selectedProduct);
+        console.log('📸 Front Photo Data:', frontPhotoData ? 'Available' : 'Missing');
+        
+        if (!frontPhotoData || !frontPhotoData.data) {
+          console.warn('⚠️ No front photo data available');
+          processingOverlay.classList.remove('active');
+          placeholder.style.display = 'flex';
+          alert('Please upload your photos first from the Virtual Try-On page');
+          return;
+        }
+        
+        if (!selectedProduct || !selectedProduct.id) {
+          console.warn('⚠️ No product selected');
+          processingOverlay.classList.remove('active');
+          placeholder.style.display = 'flex';
+          alert('Please select a product first');
+          return;
+        }
+        
+        // Check if product has image URL
+        if (!selectedProduct.image || selectedProduct.image === '') {
+          console.error('❌ Product has no image URL');
+          console.log('Product data:', selectedProduct);
+          processingOverlay.classList.remove('active');
+          placeholder.style.display = 'flex';
+          alert('Product image not available. Please select another product with a valid image.');
+          return;
+        }
+        
+        try {
+          console.log('✅ All checks passed, starting VTON...');
+          console.log('📸 Garment URL:', selectedProduct.image);
+          
+          // Convert data URL to File
+          const personFile = await dataURLtoFile(frontPhotoData.data, 'person.jpg');
+          console.log('✅ Person file created:', personFile.name, personFile.size, 'bytes');
+          
+          // Call VTON with garment URL (backend will handle download)
+          await generateVirtualTryOnWithURL(personFile, selectedProduct.image);
+          
+        } catch (error) {
+          console.error('❌ Auto-start error:', error);
+          console.error('Error stack:', error.stack);
+          processingOverlay.classList.remove('active');
+          placeholder.style.display = 'flex';
+          alert(`Failed to start virtual try-on: ${error.message}`);
+        }
+      }
+      
+      // PUBLIC API for backend/model integration
+      window.VITONResult = {
+        // Call this when backend returns the AI result image URL
+        showResult: function(imageUrl){
+          console.log('🎨 VITONResult.showResult() called with:', imageUrl);
+          console.log('   resultImage element:', resultImage);
+          console.log('   processingOverlay element:', processingOverlay);
+          console.log('   placeholder element:', placeholder);
+          
+          const img = new Image();
+          img.onload = ()=>{
+            console.log('✅ Image loaded successfully!');
+            console.log('   Image dimensions:', img.width, 'x', img.height);
+            resultImage.src = imageUrl;
+            processingOverlay.classList.remove('active');
+            placeholder.style.display = 'none';
+            resultImage.classList.add('loaded');
+            resultImage.style.display = 'block';
+            console.log('✅ AI Result displayed:', imageUrl);
+            console.log('   resultImage.style.display:', resultImage.style.display);
+          };
+          img.onerror = (error)=>{
+            console.error('❌ Image failed to load!');
+            console.error('   URL:', imageUrl);
+            console.error('   Error:', error);
+            processingOverlay.classList.remove('active');
+            placeholder.style.display = 'flex';
+            alert('❌ Failed to load AI result image from:\n' + imageUrl);
+          };
+          console.log('📥 Starting image load...');
+          img.src = imageUrl;
+        },
+        
+        // Show processing state
+        showProcessing: function(){
+          processingOverlay.classList.add('active');
+          placeholder.style.display = 'none';
+        },
+        
+        // Hide processing
+        hideProcessing: function(){
+          processingOverlay.classList.remove('active');
+        },
+        
+        // Manual VTON generation
+        generateTryOn: generateVirtualTryOn
+      };
+      
+      // Check VTON server status and auto-start
+      fetch(`${VTON_API_URL}/health`)
+        .then(r => r.json())
+        .then(data => {
+          console.log('✅ VTON Server:', data);
+          // Auto-start VTON processing
+          setTimeout(autoStartVTON, 500);
+        })
+        .catch(err => {
+          console.warn('⚠️ VTON Server not running:', err);
+          processingOverlay.classList.remove('active');
+          alert('VTON Server is not running on port 5001.\nPlease start the server first.');
+        });
+
+      // Expose test helper for debugging
+      window.VITONDebug = {
+        setTestProduct: function(imageUrl) {
+          const testProduct = {
+            id: 'test-123',
+            name: 'Test Product',
+            image: imageUrl || 'https://th.bing.com/th/id/OIP.8Pmbdm22BBImlJsvjiv-SQHaKE?w=208&h=283&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3',
+            category: 'tops',
+            color: 'black',
+            size: 'M'
+          };
+          localStorage.setItem('selectedProduct', JSON.stringify(testProduct));
+          console.log('✅ Test product set:', testProduct);
+          alert('Test product set! Reload the page to test.');
+        },
+        
+        setTestPhoto: function() {
+          // Create a small test image (1x1 red pixel)
+          const canvas = document.createElement('canvas');
+          canvas.width = 100;
+          canvas.height = 100;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = 'red';
+          ctx.fillRect(0, 0, 100, 100);
+          const dataUrl = canvas.toDataURL('image/jpeg');
+          
+          const testPhotos = [{
+            type: 'front',
+            data: dataUrl,
+            filename: 'test-photo.jpg'
+          }];
+          localStorage.setItem('uploadedPhotos', JSON.stringify(testPhotos));
+          console.log('✅ Test photo set');
+          alert('Test photo set! Reload the page to test.');
+        },
+        
+        clearAll: function() {
+          localStorage.removeItem('selectedProduct');
+          localStorage.removeItem('uploadedPhotos');
+          localStorage.removeItem('selectedColor');
+          localStorage.removeItem('selectedSize');
+          localStorage.removeItem('recommendedCategory');
+          console.log('✅ All test data cleared');
+          alert('Test data cleared! Reload the page.');
+        },
+        
+        showData: function() {
+          console.log('📦 Current localStorage:');
+          console.log('   selectedProduct:', localStorage.getItem('selectedProduct'));
+          console.log('   uploadedPhotos:', localStorage.getItem('uploadedPhotos'));
+          console.log('   selectedColor:', localStorage.getItem('selectedColor'));
+          console.log('   selectedSize:', localStorage.getItem('selectedSize'));
+          console.log('   recommendedCategory:', localStorage.getItem('recommendedCategory'));
+        }
+      };
+      
+      console.log('🎨 VITON Result page initialized');
+      console.log('💡 Usage: window.VITONResult.showResult("your-image-url.jpg")');
+      console.log('💡 Example: window.VITONResult.showResult("path/to/generated-image.jpg")');
+      console.log('💡 Show processing: window.VITONResult.showProcessing()');
+      console.log('💡 Hide processing: window.VITONResult.hideProcessing()');
+      console.log('');
+      console.log('🔧 Debug Commands:');
+      console.log('💡 window.VITONDebug.setTestProduct("imageUrl") - Set test product');
+      console.log('💡 window.VITONDebug.setTestPhoto() - Set test photo');
+      console.log('💡 window.VITONDebug.showData() - Show current data');
+      console.log('💡 window.VITONDebug.clearAll() - Clear all test data');
+    })();
+  </script>
+
+  <!-- Helper function for notifications -->
+  <script>
+    function showNotification(message, type = 'info') {
+      const notificationDiv = document.createElement('div');
+      notificationDiv.style.cssText = `
+        position: fixed;
+        top: 80px;
+        right: 20px;
+        padding: 1rem 1.5rem;
+        background: ${type === 'success' ? '#10B981' : type === 'error' ? '#EF4444' : '#3B82F6'};
+        color: white;
+        border-radius: 8px;
+        font-weight: 500;
+        z-index: 1000;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        animation: slideIn 0.3s ease;
+      `;
+      notificationDiv.textContent = message;
+      document.body.appendChild(notificationDiv);
+      
+      setTimeout(() => {
+        notificationDiv.style.animation = 'slideOut 0.3s ease';
+        setTimeout(() => notificationDiv.remove(), 300);
+      }, 3000);
+    }
+
+    // Add CSS animations
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes slideIn {
+        from { transform: translateX(400px); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+      }
+      @keyframes slideOut {
+        from { transform: translateX(0); opacity: 1; }
+        to { transform: translateX(400px); opacity: 0; }
+      }
+    `;
+    document.head.appendChild(style);
+  </script>
+</body>
+</html>

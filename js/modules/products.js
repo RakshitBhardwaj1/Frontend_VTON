@@ -139,11 +139,9 @@
           if (typeof tryOnProduct === 'function') {
             tryOnProduct(id, name);
           } else {
-            document.getElementById('productRecommendations').style.display = 'none';
-            document.getElementById('vitonResult').style.display = 'block';
-            if (document.getElementById('selectedItemName')) {
-              document.getElementById('selectedItemName').textContent = name || '';
-            }
+            // Store product data and redirect to result page
+            localStorage.setItem('selectedProduct', JSON.stringify({id, name}));
+            window.location.href = 'result.html';
           }
         });
       });
@@ -192,11 +190,18 @@
     window.selectedProduct = productId;
     const photosJson = localStorage.getItem('uploadedPhotos');
     window.photoArray = photosJson ? JSON.parse(photosJson) : [];
-    if (window.photoArray.length < 3) { showNotification('Please upload front, side and back photos for 3D view.', 'warning'); showPage('upload'); return; }
-    document.getElementById('productGrid').style.display = 'none';
-    const vitonResult = document.getElementById('vitonResult'); vitonResult.style.display = 'block';
-    document.getElementById('selectedItemName').textContent = productName;
-    setup3DViewer([window.photoArray[0], window.photoArray[1], window.photoArray[2], window.photoArray[1]]);
+    if (window.photoArray.length < 3) { 
+      showNotification('Please upload front, side and back photos for 3D view.', 'warning'); 
+      showPage('upload'); 
+      return; 
+    }
+    // Store the try-on data and redirect to result page
+    localStorage.setItem('tryOnResult', JSON.stringify({
+      productId: productId,
+      productName: productName,
+      photos: window.photoArray
+    }));
+    window.location.href = 'result.html';
   }
 
   window.loadProducts = loadProducts;

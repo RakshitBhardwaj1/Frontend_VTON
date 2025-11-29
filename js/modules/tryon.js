@@ -21,7 +21,11 @@ function loadProducts() {
 function showVirtualTryOn(productId, productName) {
   const photos = JSON.parse(localStorage.getItem('uploadedPhotos') || '[]');
   if (photos.length < 3) return showNotification('Upload all views first', 'warning');
-  document.getElementById('productGrid').style.display = 'none';
-  document.getElementById('vitonResult').style.display = 'block';
-  setup3DViewer(photos);
+  // Store the try-on data and redirect to result page
+  localStorage.setItem('tryOnResult', JSON.stringify({
+    productId: productId,
+    productName: productName,
+    photos: photos
+  }));
+  window.location.href = 'result.html';
 }

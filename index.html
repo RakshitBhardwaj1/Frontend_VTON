@@ -243,6 +243,126 @@
                         </div>
                     </div>
                     
+                    <!-- Style Options Section (moved from virtual-tryon page) -->
+                    <div class="style-options-section" id="styleOptionsSection" style="display: none;">
+                        <h3 class="section-title text-center mb-4">Choose Your Style</h3>
+                        
+                        <div class="style-category-grid">
+                            <div class="style-category-card selected" data-category="tops">
+                                <div class="category-icon"><i class="fas fa-tshirt"></i></div>
+                                <div class="category-name">Tops & Shirts</div>
+                            </div>
+                            <div class="style-category-card" data-category="bottoms">
+                                <div class="category-icon"><i class="fas fa-user-tie"></i></div>
+                                <div class="category-name">Pants & Bottoms</div>
+                            </div>
+                            <div class="style-category-card" data-category="dresses">
+                                <div class="category-icon"><i class="fas fa-female"></i></div>
+                                <div class="category-name">Dresses</div>
+                            </div>
+                            <div class="style-category-card" data-category="jackets">
+                                <div class="category-icon"><i class="fas fa-coat-arms"></i></div>
+                                <div class="category-name">Jackets & Coats</div>
+                            </div>
+                        </div>
+                        
+                        <div class="options-row">
+                            <div class="option-group">
+                                <div class="option-title">Preferred Colors</div>
+                                <div class="color-palette">
+                                    <div class="color-option selected" style="background:#000" data-color="black"></div>
+                                    <div class="color-option" style="background:#fff;border:1px solid #ddd" data-color="white"></div>
+                                    <div class="color-option" style="background:#dc3545" data-color="red"></div>
+                                    <div class="color-option" style="background:#007bff" data-color="blue"></div>
+                                    <div class="color-option" style="background:#28a745" data-color="green"></div>
+                                    <div class="color-option" style="background:#ffc107" data-color="yellow"></div>
+                                    <div class="color-option" style="background:#6f42c1" data-color="purple"></div>
+                                    <div class="color-option" style="background:#fd7e14" data-color="orange"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="option-group">
+                                <div class="option-title">Your Size</div>
+                                <div class="size-grid">
+                                    <div class="size-option" data-size="XS">XS</div>
+                                    <div class="size-option selected" data-size="S">S</div>
+                                    <div class="size-option" data-size="M">M</div>
+                                    <div class="size-option" data-size="L">L</div>
+                                    <div class="size-option" data-size="XL">XL</div>
+                                    <div class="size-option" data-size="XXL">XXL</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="text-center mt-4">
+                            <button class="btn viton-btn" id="showRecommendationsBtn" type="button" onclick="showRecommendations()">
+                                <i class="fas fa-search me-2"></i>Find Recommendations
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Product Recommendations Section (moved from virtual-tryon page) -->
+                    <div class="product-recommendations" id="productRecommendations" style="display:none;">
+                        <h3 class="section-title text-center mb-4">Recommended for You</h3>
+                        <div class="product-grid" id="productGrid"></div>
+                        <div class="text-center mt-3">
+                            <button class="btn btn-back" id="backToStyleBtn" type="button">
+                                <i class="fas fa-arrow-left me-2"></i>Back to Style Options
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <script>
+                        // Style options and recommendations functionality
+                        function showRecommendations() {
+                            document.getElementById('styleOptionsSection').style.display = 'none';
+                            document.getElementById('productRecommendations').style.display = 'block';
+                            if (typeof loadProducts === 'function') loadProducts();
+                        }
+                        
+                        // Event handlers for style and recommendation sections
+                        document.addEventListener('DOMContentLoaded', function() {
+                            const backToStyleBtn = document.getElementById('backToStyleBtn');
+                            if (backToStyleBtn) {
+                                backToStyleBtn.addEventListener('click', function(e) {
+                                    e.preventDefault();
+                                    document.getElementById('productRecommendations').style.display = 'none';
+                                    document.getElementById('styleOptionsSection').style.display = 'block';
+                                    // Clear product grid
+                                    const productGrid = document.getElementById('productGrid');
+                                    if (productGrid) productGrid.innerHTML = '';
+                                });
+                            }
+                            
+                            // Handle style category selection
+                            const categoryCards = document.querySelectorAll('.style-category-card');
+                            categoryCards.forEach(card => {
+                                card.addEventListener('click', function() {
+                                    categoryCards.forEach(c => c.classList.remove('selected'));
+                                    this.classList.add('selected');
+                                });
+                            });
+                            
+                            // Handle color selection
+                            const colorOptions = document.querySelectorAll('.color-option');
+                            colorOptions.forEach(option => {
+                                option.addEventListener('click', function() {
+                                    colorOptions.forEach(c => c.classList.remove('selected'));
+                                    this.classList.add('selected');
+                                });
+                            });
+                            
+                            // Handle size selection
+                            const sizeOptions = document.querySelectorAll('.size-option');
+                            sizeOptions.forEach(option => {
+                                option.addEventListener('click', function() {
+                                    sizeOptions.forEach(s => s.classList.remove('selected'));
+                                    this.classList.add('selected');
+                                });
+                            });
+                        });
+                    </script>
+                    
                 </div>
             </div>
         </section>
@@ -580,11 +700,42 @@
             event.preventDefault();
             window.location.href = 'confirmation.html';
         }
+        
+        // Handle try-on result redirection
+        function showTryOnResult() {
+            window.location.href = 'result.html';
+        }
+        
+        // Override the viton result display to redirect to result.html
+        function displayVitonResult(productData) {
+            // Store the result data for the result page
+            if (productData) {
+                localStorage.setItem('tryOnResult', JSON.stringify(productData));
+            }
+            // Redirect to result.html instead of showing inline
+            showTryOnResult();
+        }
 
-        // When the page loads, check if we should show the photo upload section
+        // When the page loads, check if we should show specific sections
         document.addEventListener('DOMContentLoaded', function() {
             const urlParams = new URLSearchParams(window.location.search);
-            if (urlParams.get('section') === 'photoUploadSection' && localStorage.getItem('uploadConfirmed') === 'true') {
+            
+            // Handle style options section redirect from test_validation
+            if (urlParams.get('page') === 'upload' && urlParams.get('section') === 'styleOptions') {
+                showPage('upload');
+                setTimeout(() => {
+                    // Hide upload options and show style options directly
+                    const uploadOptions = document.getElementById('uploadOptions');
+                    const photoUploadSection = document.getElementById('photoUploadSection');
+                    const styleOptionsSection = document.getElementById('styleOptionsSection');
+                    
+                    if (uploadOptions) uploadOptions.style.display = 'none';
+                    if (photoUploadSection) photoUploadSection.style.display = 'none';
+                    if (styleOptionsSection) styleOptionsSection.style.display = 'block';
+                }, 100);
+            }
+            // Handle photo upload section redirect from confirmation
+            else if (urlParams.get('section') === 'photoUploadSection' && localStorage.getItem('uploadConfirmed') === 'true') {
                 // Clear the flag immediately to prevent repeated redirects
                 localStorage.removeItem('uploadConfirmed');
                 showPage('upload');
